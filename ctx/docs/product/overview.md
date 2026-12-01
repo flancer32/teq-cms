@@ -1,6 +1,7 @@
 # Product Overview
 
 - Path: `ctx/docs/product/overview.md`
+- Template Version: `20260702`
 - Changed: `20261201`
 
 ## Product Identity
@@ -65,3 +66,11 @@ Content and locale variants remain transparent, reproducible, and version-contro
 - Markdown takes precedence over HTML templates, then static files in `web/`, then 404. A found invalid source or unavailable requested representation returns 404 without content substitution. Static exclusions bypass template processing entirely.
 - Discovery uses one preferred URL per source and representation, excluding aliases and explicitly non-indexable sources. Discovery preference does not make public content private or guarantee search-engine indexing. Standalone HTML templates are outside the generated publication inventory.
 - Generated discovery lists only public, valid sources; an agent message never exposes its content in public output or logs.
+
+## Product Areas and Lifecycle
+
+Hosts configure publication and presentation. Agents maintain Markdown and locale variants in Git; TeqCMS serves eligible representations and generates discovery for readers and agents. The scope and invariants above define the current product boundary.
+
+## Documentation Map
+
+This overview owns the product model and boundaries; [architecture](../architecture/overview.md) refines them into system responsibilities.

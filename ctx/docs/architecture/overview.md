@@ -1,7 +1,8 @@
 # Architecture Overview
 
 - Path: `ctx/docs/architecture/overview.md`
-- Changed: `20260930`
+- Template Version: `20260702`
+- Changed: `20261201`
 
 TeqCMS is a Node.js ESM plugin composed around the standard `@teqfw/cli` process host.
 
@@ -20,3 +21,7 @@ fixed nonlocalized routes.
 
 CMS [error responses](errors.md) share localized presentation between explicit
 404 paths and a terminal PROCESS handler, preserving status and routing safety.
+
+## Documentation and Supervision
+
+Architecture refines [product meaning](../product/overview.md); environment and code refine architecture. Read [constraints](constraints.md), [decisions](decisions.md), [DI](di.md), and [process hosting](process-host.md) for the corresponding boundaries. Humans approve changes to accepted meaning; agents preserve these contracts and surface drift.

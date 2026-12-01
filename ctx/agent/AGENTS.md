@@ -1,36 +1,34 @@
-# Agent External Context
+# Agent Operations
 
 - Path: `ctx/agent/AGENTS.md`
-- Template Version: `20260702`
-- Changed: `20260807`
+- Template Version: `20261024`
+- Changed: `20261201`
 
 ## Purpose
 
-This file marks `ctx/agent/` as a project-local branch for agent and tool materials.
-
-## Bootstrap Marker
-
-- This branch exists in an ADSM-managed context.
-- Use skill `adsm-ctx` for methodology rules about the boundary of `ctx/agent/`.
+This branch holds project-specific operational materials used by agents and their tools, such as instructions, prompts, workflow definitions, reports, or tool documentation. These are optional examples, not required document types or directories.
 
 ## Level Map
 
-- `AGENTS.md` — boundary definition for `ctx/agent/`.
+- `AGENTS.md` — agent operations boundary and local navigation.
+- `adsm-08-evolution-report.md` — schema evolution and template review report.
+- `issue-34-report.md` and `issue-35-report.md` — task reports, not project declarations.
 
 ## Level Boundary
 
 Defines:
 
-- `ctx/agent/` as the local branch for project-specific agent and tool materials.
-- The boundary between the reusable ADSM baseline and project-local operational content.
-- The rule that only this file belongs to the template-managed baseline for `ctx/agent/`.
+- The project-local home for organizing and performing authorized agent work.
+- A project-specific structure beneath this branch; only this file belongs to the reusable initialization baseline.
 
 Does NOT define:
 
-- Product meaning or user-facing project requirements.
-- Architecture ownership or code-level implementation constraints.
-- The required shape of future project-local subdirectories under `ctx/agent/`.
+- Authoritative product, architecture, environment, or code declarations; these belong under `ctx/docs/`.
+- A standard workflow, tool choice, agent role, or required operational subdirectory.
 
-## Local Rule
+## Working Rules
 
-Project-specific subdirectories and files under `ctx/agent/` are local project material rather than part of the reusable template baseline.
+- Follow the applicable `AGENTS.md` hierarchy and task-relevant materials listed in the Level Map before acting.
+- Keep operational instructions consistent with accepted declarations in `ctx/docs/` and applicable supervision constraints. They cannot grant authority to change accepted meaning or bypass approval and escalation requirements; surface conflicts to the human.
+- Preserve existing project-specific materials. Add materials only for concrete project needs, without speculative directory scaffolding.
+- Keep the Level Map synchronized with the actual filesystem, listing directories first and sorting each group alphabetically. Follow local instructions in the relevant subdirectory.

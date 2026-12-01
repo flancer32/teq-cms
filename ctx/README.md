@@ -1,8 +1,8 @@
 # Cognitive Context
 
 - Path: `ctx/README.md`
-- Template Version: `20260623`
-- Changed: `20260807`
+- Template Version: `20261024`
+- Changed: `20261201`
 
 ## Purpose
 
@@ -15,7 +15,7 @@ Detailed ADSM validation and methodology rules are intentionally kept out of thi
 ## Entry Points
 
 - Read `AGENTS.md` for cognitive-context structure and governance rules.
-- Use skill `adsm-ctx` when you need ADSM validation, upgrade, or methodology guidance.
+- Use skill `adsm-ctx` when you need ADSM validation, evolution, or methodology guidance.
 - Read `docs/filesystem.md` for the top-level repository map.
 - Read `docs/` for declarative project documentation.
 - Read `agent/` only when working with repository-local agent operations or workflow assets.

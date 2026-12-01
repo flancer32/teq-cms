@@ -1,7 +1,10 @@
 {
   "schema": "adsm-context",
-  "version": "0.1.0",
+  "version": "0.8",
   "notes": [
     "Project documentation was consolidated into the four ADSM documentation levels."
+  ],
+  "capabilities": [
+    "verification-layer"
   ]
 }

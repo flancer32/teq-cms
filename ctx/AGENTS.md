@@ -1,14 +1,16 @@
 # Cognitive Context
 
 - Path: `ctx/AGENTS.md`
-- Template Version: `20261024`
-- Changed: `20261024`
+- Template Version: `20261118`
+- Changed: `20261201`
 
 ## Purpose
 
 This directory contains the project's cognitive context.
 
-`docs/` holds authoritative project definitions, `agent/` holds project-local agent operations, and `assets/` holds non-authoritative supporting materials.
+`docs/` holds the currently accepted target: product, architecture, environment, and code declarations, plus durable verification specifications. Approved requirements belong there even before implementation; obsolete states, historical narratives, speculative plans, progress reports, and evidence do not. Git preserves the evolution of declarations.
+
+`agent/` holds project-local operations and `assets/` holds supporting materials. Neither placement nor navigation grants their plans, reports, audits, handoffs, or other artifacts authority over `docs/`.
 
 Keep generic ADSM methodology outside the project context.
 

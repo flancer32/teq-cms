@@ -1,11 +1,20 @@
 # Code Verification
 
 - Path: `ctx/docs/code/verification.md`
-- Changed: `20261022`
+- Template Version: `20261104`
+- Changed: `20261201`
+
+This document adapts the `ctx/docs/code/testing.md` template to the project's
+existing verification document name. Executable unit and acceptance tests live in
+`test/unit/` and `test/accept/`; fixtures and isolation belong with those tests.
+Acceptance scenarios exercise bounded compositions and do not establish live
+deployment interoperability. Socket-based scenarios require local socket access.
 
 Runtime callable JSDoc uses `Array<T>` for arrays and named aliases from the root
 `types.d.ts` for unions, literal sets, nullable values and callbacks. Preserve the
 exact type contracts when adapting annotations to validator-supported syntax.
+
+Project testing checks technical health and conventions. Product verification assesses declared behavior through bounded observations; a passing project check or structural validation alone does not establish full product correctness. The Verification Layer holds durable specifications, while evidence remains outside it. Choose checks for the changed responsibility and retain the project-required checks.
 
 The current project checks are:
 

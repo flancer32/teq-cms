@@ -1,7 +1,8 @@
 # Filesystem Structure
 
 - Path: `ctx/docs/filesystem.md`
-- Changed: `20260807`
+- Template Version: `20260707`
+- Changed: `20261201`
 
 ## Purpose
 

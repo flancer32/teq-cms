@@ -1,7 +1,8 @@
 # Architecture Constraints
 
 - Path: `ctx/docs/architecture/constraints.md`
-- Changed: `20260930`
+- Template Version: `20260702`
+- Changed: `20261201`
 
 - `@teqfw/cli` owns process composition and container creation; TeqCMS provides
   its host configurator, lifecycle plugin, and declared metadata.
@@ -14,3 +15,7 @@
 - Publication source priority must never be used as response-format selection. Explicit `.md`/`.html` overrides headers; extensionless publication requests use `Accept`, then agent classification from `User-Agent`, then HTML as the default. Static exclusions remain literal delivery.
 
 - Static exclusions and presentation selection belong to the host application's DI policy, not instance environment settings. Private content must be outside the public template and static trees.
+
+## Change and Review Boundary
+
+Architecture refines product meaning and must not silently redefine it. Changes to accepted meaning, including new owners, persistent state, external integrations, or major system boundaries, require human approval. Review whether ownership, trust boundaries, and product invariants remain intact.

@@ -1,7 +1,8 @@
 # AI Introduction
 
 - Path: `ctx/docs/ai-intro.md`
-- Changed: `20260930`
+- Template Version: `20260623`
+- Changed: `20261201`
 
 ## Project Type
 
@@ -49,3 +50,7 @@ Read `product/overview.md`, then `architecture/overview.md`, `environment/depend
 Host `tmpl/web/{locale}/404.html` is optional; errors use URL locale then default,
 not publication Accept-Language selection. Read [error responses](architecture/errors.md)
 before changing error routing, host policy, representation or cache behavior.
+
+## Boundary
+
+This is an orientation entry point; product, architecture, environment, code, and operational instructions have their own authoritative homes.

@@ -1,20 +1,12 @@
 # Architecture Decisions
 
 - Path: `ctx/docs/architecture/decisions.md`
-- Changed: `20260930`
-
-## Dependency Migration Checkpoint
-
-The prior dependency-switch checkpoint has been completed. Current package
-compatibility is established by the checks in `../code/verification.md`.
+- Template Version: `20261118`
+- Changed: `20261201`
 
 ## Web Package Boundary
 
 TeqCMS uses `@teqfw/web` 2.x for the HTTP pipeline, server transport, and static delivery. CMS publication policy remains in TeqCMS.
-
-## Documentation Consolidation
-
-The former legacy context branches were projected into the four ADSM documentation levels under `ctx/docs/` and are no longer part of the context structure.
 
 ## Template Engine Composition
 
@@ -32,7 +24,7 @@ application root is supplied by `TeqFw_Cli_Config$.applicationRoot` and is not a
 
 ## Markdown Publication Presentation
 
-Each publication family uses a configured presentation template. TeqCMS supplies publication data and representation links under the contract in [publication.md](publication.md). The host template owns layout and page composition. The contract supports several non-overlapping route prefixes without a host adapter or a fixed article taxonomy.
+Each publication uses a host-selected presentation template. TeqCMS supplies publication data and representation links under the contract in [publication.md](publication.md). The host template owns layout and page composition. The contract supports several non-overlapping route prefixes without a host adapter or a fixed article taxonomy.
 
 ## Publication Resource and Locale
 
