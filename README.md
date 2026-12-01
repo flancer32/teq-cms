@@ -29,7 +29,7 @@ Learn more at [cms.teqfw.com](https://cms.teqfw.com).
 
 ## Markdown publications
 
-Everything under `tmpl/web/` is public. Markdown publication spans the site by default, without route-family registration. Agents maintain unlocalized and locale-specific sources directly in Git:
+With the default CMS web publication configuration, eligible Markdown sources under `tmpl/web/` are publicly addressable across the site without route-family registration. Actual reachability depends on the host's Web handlers, routing and policies. TeqTmpl lookup and rendering alone do not expose HTTP resources. Treat content reachable through public CMS or template routes as public; keep private data outside publicly mapped template and static trees. Not every file is a directly retrievable resource: ordinary HTML routes render eligible templates separately, and static delivery uses Web's configured mappings. Agents maintain unlocalized and locale-specific sources directly in Git:
 
 ```text
 /about          → negotiated HTML (human language) or neutral Markdown
@@ -47,7 +47,7 @@ Explicit `.md` or `.html` selects the format ahead of `Accept` and `User-Agent`;
 
 Markdown sources take priority over ordinary templates, then static files in `web/`, then 404. A found invalid source or unavailable requested representation returns 404. Static prefixes such as `/assets/` bypass templating and use only `web/assets/`; missing files return 404.
 
-The host defines static prefixes and presentation selection in code by substituting `Fl32_Cms_Back_Publication_Policy$` through DI. The default presentation is `publication.html`. Localized content is exact; presentation templates may use normal tmpl fallback. Markdown includes front matter. HTML canonical and locale links stay extensionless. Markdown alternate links and `llms.txt` use explicit `.md` addresses; the sitemap defaults to available canonical HTML. Set `TEQ_CMS__SITEMAP_REPRESENTATIONS=markdown` or `both` to include every distinct eligible Markdown language variant without alias duplicates. `indexable: false` excludes a source from generated discovery while keeping it public.
+The host defines static prefixes and presentation selection in code by substituting `Fl32_Cms_Back_Publication_Policy$` through DI. The default presentation is `publication.html`. Localized content is exact; presentation templates may use normal tmpl fallback. Markdown includes front matter. HTML canonical and locale links stay extensionless. Markdown alternate links and `llms.txt` use explicit `.md` addresses; the sitemap defaults to available canonical HTML. Set `TEQ_CMS__SITEMAP_REPRESENTATIONS=markdown` or `both` to include every distinct eligible Markdown language variant without alias duplicates. `indexable: false` excludes a source from generated discovery; it does not restrict access.
 
 The application adapter can return `redirectLocale: false` for routes that must keep an unlocalized URL.
 

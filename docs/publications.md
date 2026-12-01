@@ -1,10 +1,14 @@
 # Markdown publications
 
-Markdown is the primary authored content in TeqCMS. Agents maintain source files directly in Git; HTML pages are server-rendered projections. Everything inside `tmpl/web/` is public. Keep private instructions and other private material outside both `tmpl/web/` and `web/`.
+Markdown is the primary authored content in TeqCMS. Agents maintain source files directly in Git; HTML pages are server-rendered projections. With the default CMS web publication configuration, eligible Markdown sources under `tmpl/web/` are publicly addressable. Actual reachability depends on the host's Web handler pipeline, routing, adapter, publication policy and static mappings. TeqTmpl filesystem lookup and rendering alone do not expose HTTP resources.
+
+Treat any content reachable through configured public CMS or template routes as public. Keep private instructions and other private material outside publicly mapped source trees, including the default template and static trees. `indexable: false` affects discovery, not access control.
+
+The default composition serves eligible Markdown representations through CMS publication routes and can render ordinary HTML templates through template routes. TeqFW Web separately delivers static files from configured mappings such as `web/`. It does not expose every file under `tmpl/web/` as a raw resource: dotted sidecars and unrelated files are not Markdown publications. Presentation templates, layouts and includes can still contribute public output, and eligible HTML templates may themselves be rendered by ordinary routes; do not rely on their role as a privacy boundary.
 
 ## Publish the whole site
 
-Without a nonempty legacy `PUBLICATION_FAMILIES` list, the default CMS policy publishes Markdown across `tmpl/web/`. No route-family registration or new environment switch is needed.
+With the default handlers and exposed routes, and without a nonempty legacy `PUBLICATION_FAMILIES` list, the default CMS policy publishes eligible Markdown across `tmpl/web/`. No route-family registration or new environment switch is needed.
 
 ```dotenv
 TEQFW_TMPL__ALLOWED_LOCALES=en,de,ru
@@ -25,7 +29,7 @@ tmpl/web/publication.html      # shared presentation template
 web/assets/logo.svg           # static resource
 ```
 
-A source contains YAML front matter with nonempty `title`, `description`, and an ISO calendar `date`. Additional fields remain available to the host presentation. Optional `indexable: false` excludes that source from generated discovery while keeping it public; use a YAML boolean, not a quoted string:
+A source contains YAML front matter with nonempty `title`, `description`, and an ISO calendar `date`. Additional fields remain available to the host presentation. Optional `indexable: false` excludes that source from generated discovery without restricting access; use a YAML boolean, not a quoted string:
 
 ```markdown
 ---

@@ -70,9 +70,19 @@ or template configuration setting.
 
 ## Publication contract
 
-Everything under `tmpl/web/` is public. Site mode is the default when the legacy
+With the default CMS web handlers and exposed routes, eligible Markdown sources
+under `tmpl/web/` are publicly addressable. The host's Web pipeline, routing,
+adapter, publication policy and static mappings determine actual reachability;
+TeqTmpl filesystem lookup and rendering alone do not expose HTTP resources.
+CMS publication routes serve eligible Markdown representations, ordinary template
+routes can render HTML templates, and TeqFW Web separately serves static mappings.
+Not every file is a directly retrievable resource, but layouts and includes can
+contribute public output and eligible HTML templates can be rendered by routes.
+Treat content reachable through public CMS or template routes as public; keep
+private files outside publicly mapped template and static trees. `indexable: false`
+affects discovery, not access control. Site mode is the default when the legacy
 family list is empty; it needs no family registration or environment mode key.
-Keep private files outside the public template and static trees. The host defines
+The host defines
 route policy in code by substituting `Fl32_Cms_Back_Publication_Policy$`:
 
 - `getMode()` returns `site` or `families`;

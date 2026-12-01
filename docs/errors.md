@@ -23,8 +23,9 @@ There is no `publication`, `canonicalUrl`, `alternateUrls` or `markdownAlternate
 Guard these values in shared layouts so nonexistent content has no publication links.
 Add `<meta name="robots" content="noindex, follow">` to your error layout. CMS also
 sends `X-Robots-Tag: noindex, follow` and `Cache-Control: no-store`. Error HTML is
-excluded from the Markdown catalog, llms.txt and sitemap.xml. Templates remain public
-like other files under `tmpl/web/`; keep private material outside that tree.
+excluded from the Markdown catalog, llms.txt and sitemap.xml. Their rendered content
+can be public through error responses or configured template routes; keep private
+material outside publicly mapped source trees.
 
 ## Formats and Fallback
 

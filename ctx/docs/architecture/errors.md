@@ -1,7 +1,7 @@
 # Error Responses
 
 - Path: `ctx/docs/architecture/errors.md`
-- Changed: `20260930`
+- Changed: `20261201`
 
 ## Ownership and Ordering
 
@@ -44,7 +44,8 @@ selected `locale`, and `allowedLocales`. There is no publication, canonical URL,
 hreflang/alternate URL, request, query, configuration, internal path, or stack.
 Host layouts must omit publication metadata when those values are absent.
 Error `.html` templates are outside the Markdown catalog and generated discovery.
-Like other files in `tmpl/web/`, they remain public; private data belongs elsewhere.
+Their rendered content can be public through error responses or configured template
+routes; keep private data outside publicly mapped source trees.
 
 ## Representation and Cache
 

@@ -1,7 +1,7 @@
 # Markdown Publication
 
 - Path: `ctx/docs/architecture/publication.md`
-- Changed: `20261022`
+- Changed: `20261201`
 
 ## Ownership
 
@@ -9,7 +9,7 @@ TeqCMS owns public-tree publication routes and legacy family reservations, safe 
 
 ## Site Publication and Host Policy
 
-The default mode publishes all valid Markdown under `tmpl/web/`, including unlocalized sources and root-level pages. A host substitutes `Fl32_Cms_Back_Publication_Policy$` through DI to define `getMode()`, `getStaticPrefixes()`, and `getPresentationName({route, locale})`. The default policy selects site mode when the legacy family list is empty, excludes `/assets/` from templating, and uses `publication.html`. A nonempty legacy list selects families mode. Explicit site policy combined with a nonempty legacy list is rejected. These are host-code decisions, not new environment settings.
+With the default CMS web handlers installed and routes exposed, site mode publishes eligible Markdown under `tmpl/web/`, including unlocalized sources and root-level pages. TeqTmpl lookup and rendering alone do not expose HTTP resources: the host's Web pipeline, routing, adapter, publication policy and static mappings determine reachability. A host substitutes `Fl32_Cms_Back_Publication_Policy$` through DI to define `getMode()`, `getStaticPrefixes()`, and `getPresentationName({route, locale})`. The default policy selects site mode when the legacy family list is empty, excludes `/assets/` from templating, and uses `publication.html`. A nonempty legacy list selects families mode. Explicit site policy combined with a nonempty legacy list is rejected. These are host-code decisions, not new environment settings.
 
 Sources without a locale use the empty-string locale identity. Neutral Markdown source selection prefers unlocalized, then maintained `en`, then tmpl default. HTML uses the human language selection below, including neutral `.html`. Localized Markdown and HTML retain exact-locale source selection. Unlocalized Markdown is not a content fallback for localized HTML.
 
@@ -17,7 +17,7 @@ Sources without a locale use the empty-string locale identity. Neutral Markdown 
 
 HTTP handles the route as a Markdown publication when a source for that logical route exists in any eligible source locale, including invalid sources. This source priority never forces a raw Markdown response: the selected representation determines raw source delivery or HTML rendering. A missing exact source, invalid selected source, or missing presentation returns 404. Only a wholly absent Markdown route continues to ordinary HTML and static delivery. A corrupt highest-priority neutral source is not silently replaced by another language. Ordinary templates are the second tier and `web/` static files are the third tier; `/` therefore uses unlocalized `index.md` ahead of `web/index.html`.
 
-Static policy prefixes match whole URL segments and use only the standard web static handler. A missing file terminates with 404. `/robots.txt`, `/llms.txt`, and `/sitemap.xml` are always static-only; `/agent/message` remains reserved for the optional endpoint. Static exclusions are shared by Source, Catalog, HTTP, and discovery. They define delivery mode, not privacy. All files under `tmpl/web/` are public, but only strict route names and valid Markdown metadata form the publication corpus; `.prompt.md` sidecars, presentation HTML, and unrelated files are not Markdown publications.
+Static policy prefixes match whole URL segments and use only the standard web static handler. A missing file terminates with 404. `/robots.txt`, `/llms.txt`, and `/sitemap.xml` are always static-only; `/agent/message` remains reserved for the optional endpoint. Static exclusions are shared by Source, Catalog, HTTP, and discovery. They define delivery mode, not privacy. Only strict route names and valid Markdown metadata form the publication corpus; `.prompt.md` sidecars, presentation HTML, and unrelated files are not Markdown publications. The default composition does not expose every file as a raw resource: ordinary HTML template routes can render eligible templates separately, including templates also used as layouts or includes. Treat all content reachable through configured public CMS or template routes as public, and keep private data outside publicly mapped source trees. `indexable: false` is a discovery preference, not access control.
 
 ## Source and Routes
 
