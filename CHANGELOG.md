@@ -1,10 +1,16 @@
 # Changelog
 
-## [Unreleased]
+## [0.11.0] - 2026-12-01
 
 ### Added
 
 - Allow an application adapter to set `redirectLocale: false` for template routes that must retain an unlocalized URL.
+
+### Changed
+
+- Clarify that public reachability of templates depends on host routing and handler composition.
+- Resolve development dependencies without a committed npm lockfile; run type checking as part of `npm test`.
+- Update the test DI container to the current TeqFW configuration API.
 
 ### Fixed
 
