@@ -2,51 +2,55 @@
   "name": "@flancer32/teq-cms",
   "version": "0.10.1",
   "description": "CMS built around agents and version-controlled Markdown, with derived HTML pages for people.",
-  "type": "module",
   "keywords": [
-    "teqfw",
-    "tequila framework",
     "cms",
+    "localization",
     "mustache",
     "ssr",
-    "localization",
     "template engine",
+    "teqfw",
+    "tequila framework",
     "web"
   ],
   "homepage": "https://github.com/flancer32/teq-cms#readme",
   "bugs": {
     "url": "https://github.com/flancer32/teq-cms/issues"
   },
-  "license": "Apache-2.0",
-  "author": {
-    "name": "Alex Gusev",
-    "email": "alex@flancer64.com",
-    "url": "https://github.com/flancer64"
-  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/flancer32/teq-cms.git"
   },
+  "license": "Apache-2.0",
+  "author": {
+    "email": "alex@flancer64.com",
+    "name": "Alex Gusev",
+    "url": "https://github.com/flancer64"
+  },
+  "funding": {
+    "type": "individual",
+    "url": "https://github.com/sponsors/teqfw"
+  },
+  "type": "module",
   "types": "types.d.ts",
   "files": [
     "bootstrap/",
-    "docs/",
-    "skills/",
-    "src/",
-    "tmpl/",
-    "web/",
     "CHANGELOG.md",
+    "docs/",
     "jsconfig.json",
     "LICENSE",
     "README.md",
-    "types.d.ts"
+    "skills/",
+    "src/",
+    "tmpl/",
+    "types.d.ts",
+    "web/"
   ],
   "scripts": {
-    "start": "teq web:start",
     "help": "teq help",
+    "start": "teq web:start",
+    "test": "npm run test:unit && npm run test:accept",
     "test:accept": "node --test $(find ./test/accept -name '*.test.mjs')",
     "test:unit": "node --test $(find ./test/unit -name '*.test.mjs')",
-    "test": "npm run test:unit && npm run test:accept",
     "typecheck": "tsc -p jsconfig.json",
     "validate:esm": "teqfw-esm-validator src --profile base"
   },
@@ -68,43 +72,39 @@
     "@xmldom/xmldom": "^0.9.12",
     "typescript": "^5.9.3"
   },
-  "teqfw": {
-    "fw": {
-      "di": {
-        "namespaces": [
-          {
-            "prefix": "Fl32_Cms_",
-            "path": "./src",
-            "ext": ".mjs"
-          }
-        ]
-      },
-      "cli": {
-        "command": {
-          "default": "web:start"
-        },
-        "container": {
-          "configurator": "./bootstrap/di-config.mjs"
-        },
-        "plugin": "Fl32_Cms_Back_Cli_Plugin$",
-        "commands": [
-          {
-            "id": "cms:generate",
-            "summary": "Generate robots.txt, llms.txt, and sitemap.xml.",
-            "component": "Fl32_Cms_Back_Cli_Command_Generate$"
-          }
-        ]
-      }
-    }
-  },
   "overrides": {
     "whatwg-url": "13.0.0"
   },
   "engines": {
     "node": ">=20"
   },
-  "funding": {
-    "type": "individual",
-    "url": "https://github.com/sponsors/teqfw"
+  "teqfw": {
+    "fw": {
+      "cli": {
+        "command": {
+          "default": "web:start"
+        },
+        "commands": [
+          {
+            "component": "Fl32_Cms_Back_Cli_Command_Generate$",
+            "id": "cms:generate",
+            "summary": "Generate robots.txt, llms.txt, and sitemap.xml."
+          }
+        ],
+        "container": {
+          "configurator": "./bootstrap/di-config.mjs"
+        },
+        "plugin": "Fl32_Cms_Back_Cli_Plugin$"
+      },
+      "di": {
+        "namespaces": [
+          {
+            "ext": ".mjs",
+            "path": "./src",
+            "prefix": "Fl32_Cms_"
+          }
+        ]
+      }
+    }
   }
 }

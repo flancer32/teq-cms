@@ -22,9 +22,9 @@ Defines the declarative structure of the project repository at the top level onl
 ## Root Files
 
 - `AGENTS.md` — repository instructions.
+- `.npmrc` — npm resolution and lockfile settings.
 - `README.md` — human project overview.
 - `package.json` — package metadata and dependency graph.
-- `package-lock.json` — resolved npm dependency graph.
 - `types.d.ts` — package type aliases.
 - `jsconfig.json` — JavaScript checking configuration.
 

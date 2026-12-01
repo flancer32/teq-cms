@@ -3,3 +3,4 @@
 /**/output*.md
 /**/output*.zip
 /**/tmp/
+/package-lock.json
