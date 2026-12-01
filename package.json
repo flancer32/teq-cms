@@ -48,7 +48,7 @@
   "scripts": {
     "help": "teq help",
     "start": "teq web:start",
-    "test": "npm run test:unit && npm run test:accept",
+    "test": "npm run typecheck && npm run test:unit && npm run test:accept",
     "test:accept": "node --test $(find ./test/accept -name '*.test.mjs')",
     "test:unit": "node --test $(find ./test/unit -name '*.test.mjs')",
     "typecheck": "tsc -p jsconfig.json",
@@ -67,13 +67,9 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@flancer32/teq-tmpl": "github:flancer32/teq-tmpl#main",
     "@types/node": "^20.19.43",
     "@xmldom/xmldom": "^0.9.12",
     "typescript": "^5.9.3"
-  },
-  "overrides": {
-    "whatwg-url": "13.0.0"
   },
   "engines": {
     "node": ">=20"

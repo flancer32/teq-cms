@@ -14,12 +14,15 @@ const SRC = path.resolve(import.meta.dirname, '../../src');
  * @returns {TeqFw_Di_Container} Test container instance.
  */
 export function buildTestContainer() {
-    const container = new Container();
-    container.addNamespaceRoot('Fl32_Cms_', SRC, '.mjs');
-    container.addNamespaceRoot('Fl32_Tmpl_', path.resolve(import.meta.dirname, '../../node_modules/@flancer32/teq-tmpl/src'), '.js');
-    container.addNamespaceRoot('TeqFw_Cfg_', path.resolve(import.meta.dirname, '../../node_modules/@teqfw/cfg/src'), '.mjs');
-    container.addNamespaceRoot('TeqFw_Cli_', path.resolve(import.meta.dirname, '../../node_modules/@teqfw/cli/src'), '.mjs');
-    container.addNamespaceRoot('TeqFw_Log_', path.resolve(import.meta.dirname, '../../node_modules/@teqfw/log/src'), '.mjs');
+    const container = new Container({
+        namespaces: [
+            {prefix: 'Fl32_Cms_', target: SRC, defaultExt: '.mjs'},
+            {prefix: 'Fl32_Tmpl_', target: path.resolve(import.meta.dirname, '../../node_modules/@flancer32/teq-tmpl/src'), defaultExt: '.js'},
+            {prefix: 'TeqFw_Cfg_', target: path.resolve(import.meta.dirname, '../../node_modules/@teqfw/cfg/src'), defaultExt: '.mjs'},
+            {prefix: 'TeqFw_Cli_', target: path.resolve(import.meta.dirname, '../../node_modules/@teqfw/cli/src'), defaultExt: '.mjs'},
+            {prefix: 'TeqFw_Log_', target: path.resolve(import.meta.dirname, '../../node_modules/@teqfw/log/src'), defaultExt: '.mjs'},
+        ],
+    });
     container.enableTestMode();
     container.register('TeqFw_Cli_Config$', {
         applicationRoot: process.cwd(),

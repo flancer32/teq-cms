@@ -20,7 +20,7 @@ The current project checks are:
 
 - `npm run test:unit` — unit tests.
 - `npm run test:accept` — acceptance tests.
-- `npm test` — unit and acceptance tests through the built-in Node.js test runner.
+- `npm test` — type checking, then unit and acceptance tests through the built-in Node.js test runner.
 - `npm run typecheck` — JavaScript type checking for the
   runtime, package type map, and linked TeqFW dependency contracts.
 - `npm run validate:esm` — structural validation of TeqFW
