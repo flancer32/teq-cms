@@ -1,7 +1,7 @@
 # Dependency Baseline
 
 - Path: `ctx/docs/environment/dependencies.md`
-- Changed: `20261201`
+- Changed: `20261210`
 
 The package metadata currently requires:
 
@@ -21,6 +21,9 @@ resolve dependencies within the declared version ranges. An existing
 clean installation or explicit refresh is needed when fresh integration matters.
 Dependency updates require compatibility verification. Published consumers
 resolve runtime dependencies from the published package manifest.
+This development integration policy does not establish the resolved inputs or
+reproducibility of a consumer's release or deployment; those are determined at
+the consumer's installation and deployment boundary.
 
 Markdown publication uses `marked` for body rendering and `yaml` for deterministic front-matter parsing. Both are runtime dependencies because site-wide Markdown and legacy families are served through the CMS web pipeline and enumerated by the CLI. The default site mode requires no family configuration.
 

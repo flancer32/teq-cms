@@ -2,7 +2,7 @@
 
 - Path: `ctx/docs/architecture/decisions.md`
 - Template Version: `20261118`
-- Changed: `20261201`
+- Changed: `20261210`
 
 ## Web Package Boundary
 
@@ -28,7 +28,7 @@ Each publication uses a host-selected presentation template. TeqCMS supplies pub
 
 ## Publication Resource and Locale
 
-Locale and representation are independent concerns. Explicit locale variants remain authored sources; localized HTML is a projection of the publication resource. The neutral Markdown resource follows the source preference defined in [the product model](../product/overview.md), using existing tmpl locale configuration. Explicit `.md` and `.html` suffixes override representation headers (`Accept` and `User-Agent`) at the HTTP boundary, without overriding `Accept-Language`. Extensionless URLs negotiate representation by `Accept`, then `User-Agent`, defaulting to HTML for ambiguous clients. HTML selects language by URL locale, then supported `Accept-Language`, then tmpl default, including explicit neutral `.html`. Authored unlocalized sources retain neutral HTML priority in site mode; otherwise HTML requires the exact selected locale. Neutral Markdown alone retains unlocalized then English then default source preference. HTML canonical addresses remain extensionless; guaranteed Markdown links use `.md`, including `/index.md` for home. This keeps publication policy in TeqCMS without a separate language policy for agents or a translation service.
+The [product model](../product/overview.md) defines independent locale and representation selection. The [publication contract](publication.md) refines it into HTTP, source-selection, and canonical-link rules. TeqCMS owns this policy using tmpl locale configuration, without a separate agent language policy or translation service.
 
 ## Site Publication Policy
 

@@ -2,7 +2,7 @@
 
 - Path: `ctx/docs/ai-intro.md`
 - Template Version: `20260623`
-- Changed: `20261201`
+- Changed: `20261210`
 
 ## Project Type
 
@@ -25,14 +25,13 @@ The primary audience is agents building and maintaining websites, followed by de
 - Node.js 20 or newer.
 - Native ESM JavaScript with JSDoc.
 - npm package delivery without a build step.
-- TeqFW dependency injection and namespace-based composition.
+- TeqFW DI 2 and namespace-based composition.
 
 ## Distinguishing Characteristics
 
 - Markdown is the primary authored content; HTML pages are derived presentations. Source priority does not select the HTTP response format.
-- Explicit `.md` or `.html` selects the format ahead of `Accept` and `User-Agent`; it does not override `Accept-Language`. Extensionless publication URLs use `Accept`, then `User-Agent` hints: HTML for known social preview crawlers before generic Markdown agent hints, HTML for people, with HTML as the ambiguous-client default. See `architecture/publication.md`.
-- HTML language uses explicit URL locale, then supported `Accept-Language`, then `TEQFW_TMPL__DEFAULT_LOCALE`, including `.html` aliases. Authored unlocalized sources keep neutral HTML priority; otherwise the exact selected locale is required. Neutral Markdown retains unlocalized → English → default source preference.
-- Translations are version-controlled locale-specific Markdown files maintained by agents; TeqCMS has no LLM API translation service or translation state.
+- Locale and representation are independent; see the [product model](product/overview.md) and its [HTTP refinement](architecture/publication.md).
+- Agents maintain locale variants in Git; TeqCMS has no translation service or state.
 - The CLI is the composition root.
 - A finite CLI command generates discovery files; sitemap formats are HTML by default, Markdown, or both, covering distinct source variants without aliases; llms.txt retains neutral Markdown scope; an optional web handler saves agent messages for the owner.
 
@@ -40,7 +39,6 @@ The primary audience is agents building and maintaining websites, followed by de
 
 - It is not a database-backed CMS.
 - It is not a browser SPA.
-- It uses the DI 2 generation of the TeqFW platform packages.
 
 ## Reading Angle
 

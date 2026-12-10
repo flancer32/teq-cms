@@ -1,7 +1,7 @@
 # JSConfig Environment Rules
 
 - Path: `ctx/docs/environment/npm/jsconfig.md`
-- Changed: `20260923`
+- Changed: `20261210`
 
 ## Location and Coverage
 
@@ -33,7 +33,7 @@ trees are not part of this package's type-check target.
 
 ## Typing Constraints
 
-Typing comes from JSDoc annotations and `.d.ts` files.
+Typing comes from JSDoc annotations and `.d.ts` files. Runtime callable JSDoc uses `Array<T>` for arrays and named aliases from root `types.d.ts` for unions, literal sets, nullable values, and callbacks. Preserve exact type contracts when adapting annotations to validator-supported syntax.
 No TypeScript sources, emitters, or loader plugins are configured. Static
 checking is run with:
 
