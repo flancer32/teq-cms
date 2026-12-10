@@ -23,7 +23,7 @@ npm start
 
 The package uses the standard `@teqfw/cli` host. The web server is available as `web:start`; `cms:generate` writes discovery files to the host's `web/` directory.
 
-Configure the CMS with the `TEQ_CMS__*` namespace. Template-engine settings belong to `@flancer32/teq-tmpl`, and web-server settings belong to `@teqfw/web`. Agents maintain localized source files directly; the CMS does not call an LLM API.
+Configure the CMS with the `TEQ_CMS__*` namespace. Template-engine settings belong to `@flancer32/teq-tmpl`, and web-server settings belong to `@teqfw/web`. Agents maintain localized source files directly; the CMS does not call an LLM API, run translation jobs, or store translation state.
 
 Learn more at [cms.teqfw.com](https://cms.teqfw.com).
 
@@ -43,13 +43,13 @@ With the default CMS web publication configuration, eligible Markdown sources un
 /en/            → headers select English home HTML or Markdown
 ```
 
-Explicit `.md` or `.html` selects the format ahead of `Accept` and `User-Agent`; it does not override `Accept-Language`. Extensionless publication URLs use explicit `Accept` preference first, then `User-Agent` hints: agents receive Markdown, people receive HTML, and ambiguous clients default to HTML. Responses vary by `Accept, User-Agent`, plus `Accept-Language` for neutral addresses. HTML language uses URL locale, then supported `Accept-Language`, then `TEQFW_TMPL__DEFAULT_LOCALE`; this also applies to `.html`. An authored unlocalized source retains priority for neutral HTML in site mode. Neutral Markdown keeps its stable source preference.
+Explicit `.md` or `.html` selects the format ahead of `Accept` and `User-Agent`; it does not override `Accept-Language`. Extensionless publication URLs use explicit `Accept` preference first, then `User-Agent` hints: agents receive Markdown, people receive HTML, and ambiguous clients default to HTML. Responses vary by `Accept, User-Agent`, plus `Accept-Language` for neutral addresses. HTML language uses URL locale, then supported `Accept-Language`, then `TEQFW_TMPL__DEFAULT_LOCALE`; this also applies to `.html`. An authored unlocalized source retains priority for neutral HTML in site mode. Neutral Markdown ignores language headers and prefers an unlocalized source, then maintained English, then the default locale; legacy families use English then default.
 
 Markdown sources take priority over ordinary templates, then static files in `web/`, then 404. A found invalid source or unavailable requested representation returns 404. Static prefixes such as `/assets/` bypass templating and use only `web/assets/`; missing files return 404.
 
 The host defines static prefixes and presentation selection in code by substituting `Fl32_Cms_Back_Publication_Policy$` through DI. The default presentation is `publication.html`. Localized content is exact; presentation templates may use normal tmpl fallback. Markdown includes front matter. HTML canonical and locale links stay extensionless. Markdown alternate links and `llms.txt` use explicit `.md` addresses; the sitemap defaults to available canonical HTML. Set `TEQ_CMS__SITEMAP_REPRESENTATIONS=markdown` or `both` to include every distinct eligible Markdown language variant without alias duplicates. `indexable: false` excludes a source from generated discovery; it does not restrict access.
 
-The application adapter can return `redirectLocale: false` for routes that must keep an unlocalized URL.
+Available Markdown publication URLs are served directly. Ordinary HTML templates may redirect a URL without a locale prefix; the application adapter can return `redirectLocale: false` for routes that must keep an unlocalized URL.
 
 A nonempty legacy `PUBLICATION_FAMILIES` list retains the previous selected-section mode. Run `teq cms:generate` to generate discovery files. See the [publication guide](docs/publications.md) for host policy, main-page behavior, source validation, migration, and the optional private agent inbox.
 

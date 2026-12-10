@@ -2,7 +2,7 @@
 
 - Path: `ctx/docs/product/overview.md`
 - Template Version: `20260702`
-- Changed: `20261201`
+- Changed: `20261210`
 
 ## Product Identity
 
@@ -27,7 +27,7 @@ Content and locale variants remain transparent, reproducible, and version-contro
 ## Product Model
 
 - Markdown files are authored sources. Their HTML projections are derived pages rendered by the server; HTML templates remain supported for layout and existing pages.
-- A publication is one content resource with explicit locale-specific Markdown sources. Locale selects content language; representation selects Markdown or HTML.
+- A publication is one content resource with an optional unlocalized Markdown source and/or explicit locale-specific Markdown sources. Locale selects content language; representation selects Markdown or HTML.
 - Source priority and response representation are independent decisions. An authored Markdown source takes priority over an HTML template or static file; this does not imply that the HTTP response contains raw Markdown.
 - An explicit `.md` or `.html` suffix selects the representation ahead of `Accept` and `User-Agent`; it does not override language selection. Without a representation suffix, headers select Markdown for agents and HTML for people. Explicit format preference in `Accept` takes priority over `User-Agent` classification; social link-preview crawlers receive HTML when format preferences are ambiguous; other ambiguous clients default to HTML.
 - A locale segment selects an exact source locale independently of representation. HTML language selection uses the explicit URL locale, then the supported preference in `Accept-Language`, then `TEQFW_TMPL__DEFAULT_LOCALE`. This applies both to negotiated HTML and explicit `.html`; an extension selects format, never language. Guaranteed neutral Markdown addresses have a `.md` suffix; home uses `/index.md`.

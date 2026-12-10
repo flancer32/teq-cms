@@ -2,7 +2,7 @@
 
 - Path: `ctx/agent/AGENTS.md`
 - Template Version: `20261024`
-- Changed: `20261201`
+- Changed: `20261210`
 
 ## Purpose
 
@@ -12,7 +12,7 @@ This branch holds project-specific operational materials used by agents and thei
 
 - `AGENTS.md` — agent operations boundary and local navigation.
 - `adsm-08-evolution-report.md` — schema evolution and template review report.
-- `issue-34-report.md` and `issue-35-report.md` — task reports, not project declarations.
+- `issue-34-report.md`, `issue-35-report.md`, and `issue-36-report.md` — task reports, not project declarations.
 
 ## Level Boundary
 
