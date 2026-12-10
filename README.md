@@ -27,6 +27,8 @@ Configure the CMS with the `TEQ_CMS__*` namespace. Template-engine settings belo
 
 Learn more at [cms.teqfw.com](https://cms.teqfw.com).
 
+See a [practical website](https://nf.cms.teqfw.com/) evolved through conversations with AI, with TeqCMS providing the publication runtime. Its [application source](https://github.com/flancer64/site-cms-promo-nf) is public, and the website also offers optional paid setup.
+
 ## Markdown publications
 
 With the default CMS web publication configuration, eligible Markdown sources under `tmpl/web/` are publicly addressable across the site without route-family registration. Actual reachability depends on the host's Web handlers, routing and policies. TeqTmpl lookup and rendering alone do not expose HTTP resources. Treat content reachable through public CMS or template routes as public; keep private data outside publicly mapped template and static trees. Not every file is a directly retrievable resource: ordinary HTML routes render eligible templates separately, and static delivery uses Web's configured mappings. Agents maintain unlocalized and locale-specific sources directly in Git:
