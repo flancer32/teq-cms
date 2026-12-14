@@ -53,6 +53,5 @@ selects html (default), markdown, or both. Preferred HTML is extensionless; sele
 neutral Markdown keeps its explicit `.md`, other locales use exact `.md`. Home/index
 aliases are deduplicated; nested indexes remain explicit. Markdown survives unavailable
 HTML. Boolean front matter `indexable: false` excludes source discovery without changing
-routing. llms.txt and HTML Markdown alternates retain neutral scope. Ordinary HTML,
-layouts, includes, errors and static/private/reserved resources are not publication
-inventory. The generator emits deterministic unique sorted absolute escaped URLs.
+routing. llms.txt and HTML Markdown alternates retain neutral scope. Explicit host-declared public standalone HTML resources join HTML sitemap inventory;
+layouts, includes, errors and static/private/reserved resources are not discovered by scanning. The generator emits deterministic unique sorted absolute escaped URLs.

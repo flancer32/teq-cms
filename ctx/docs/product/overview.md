@@ -64,7 +64,7 @@ Content and locale variants remain transparent, reproducible, and version-contro
 - With the default web publication composition, eligible Markdown sources under `tmpl/web/` are publicly addressable without family registration. Actual HTTP reachability depends on host composition and route policies. Treat content reachable through public CMS or template routes as public and keep private data out of publicly mapped trees. Existing hosts may retain explicitly configured publication families as a compatibility mode.
 - The host application defines presentation and static routing policy in code through DI; deployment settings do not define route families in the new mode.
 - Markdown takes precedence over HTML templates, then static files in `web/`, then 404. A found invalid source or unavailable requested representation returns 404 without content substitution. Static exclusions bypass template processing entirely.
-- Discovery uses one preferred URL per source and representation, excluding aliases and explicitly non-indexable sources. Discovery preference does not make public content private or guarantee search-engine indexing. Standalone HTML templates are outside the generated publication inventory.
+- Discovery uses one preferred URL per source and representation, excluding aliases and explicitly non-indexable sources. Discovery preference does not make public content private or guarantee search-engine indexing. Hosts may explicitly declare public standalone HTML resources for discovery; templates are never discovered by scanning. Sitemap and llms eligibility can be controlled independently.
 - Generated discovery lists only public, valid sources; an agent message never exposes its content in public output or logs.
 
 ## Product Areas and Lifecycle

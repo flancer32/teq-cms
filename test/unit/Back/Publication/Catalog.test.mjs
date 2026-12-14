@@ -19,7 +19,7 @@ it('enumerates only opted-in Markdown files in stable route order', async () => 
     });
     const result = await catalog.list({locale: 'en'});
     assert.deepEqual(result.map(item => item.route), ['notes/inner/a', 'notes/z']);
-    assert.deepEqual(calls.map(item => item.route), ['notes/z', 'notes/inner/a']);
+    assert.deepEqual(calls.map(item => item.route), ['notes/inner/a', 'notes/z']);
     await assert.rejects(catalog.list({locale: '../en'}));
 });
 

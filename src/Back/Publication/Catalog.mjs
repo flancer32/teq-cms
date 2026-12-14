@@ -37,6 +37,9 @@ export default class Fl32_Cms_Back_Publication_Catalog {
             return {target, template: result.template};
         };
 
+        /** @param {object} params @param {string} params.route @returns {Promise<boolean>} */
+        this.hasRoute = async params => source.hasRoute(params);
+
         /**
          * Enumerate structurally available HTML projections for a locale.
          * @param {object} deps
@@ -84,9 +87,9 @@ export default class Fl32_Cms_Back_Publication_Catalog {
                     // Public delivery and discovery preference are independent.
                     if (item.metadata.indexable === false) continue;
                     const markdownLocale = neutral.get(item.route) === item.locale ? '' : item.locale;
-                    resources.push({item, representation: 'markdown',
+                    if (item.metadata.sitemap !== false) resources.push({item, representation: 'markdown',
                         url: routing.getMarkdownUrl({route: item.route, locale: markdownLocale})});
-                    if (await this.getPresentation({item})) {
+                    if (item.metadata.sitemap !== false && await this.getPresentation({item})) {
                         resources.push({item, representation: 'html',
                             url: routing.getUrl({route: item.route, locale: item.locale})});
                     }
@@ -96,12 +99,12 @@ export default class Fl32_Cms_Back_Publication_Catalog {
         };
 
         /**
-         * Enumerate a source locale's public publications with validated metadata.
+         * Enumerate strict public Markdown route names, including invalid source files.
          * @param {object} deps
          * @param {string} deps.locale
-         * @returns {Promise<Array<Fl32_Cms_Back_Publication_Item>>}
+         * @returns {Promise<Array<string>>}
          */
-        this.list = async ({locale}) => {
+        const listRoutes = async ({locale}) => {
             if (locale === '' ? !routing.isSite() : !/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{2,8})*$/.test(locale) ||
                 !tmplConfig.getAvailableLocales().includes(locale)) throw new Error('Invalid publication locale.');
             let realLocale;
@@ -113,8 +116,7 @@ export default class Fl32_Cms_Back_Publication_Catalog {
                 if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') return [];
                 throw error;
             }
-            /** @type {Array<Fl32_Cms_Back_Publication_Item>} */
-            const publications = [];
+            const routes = new Set();
             for (const family of routing.getFamilies()) {
                 const directory = path.join(root, locale, family.prefix);
                 let realDirectory;
@@ -144,15 +146,29 @@ export default class Fl32_Cms_Back_Publication_Catalog {
                             await scan(file);
                         } else if (entry.isFile() && /^[A-Za-z0-9_-]+\.md$/.test(entry.name)) {
                             const route = path.relative(realLocale, file).replaceAll(path.sep, '/').slice(0, -3);
-                            if (!routing.isPublicRoute(route)) continue;
-                            const publication = await source.readAvailable({locale, route});
-                            if (publication) publications.push(publication);
+                            if (routing.isPublicRoute(route)) routes.add(route);
                         }
                     }
                 };
                 await scan(realDirectory);
             }
-            return publications.sort((a, b) => a.route < b.route ? -1 : a.route > b.route ? 1 : 0);
+            return [...routes].sort();
+        };
+
+        /**
+         * Enumerate a source locale's public publications with validated metadata.
+         * @param {object} deps
+         * @param {string} deps.locale
+         * @returns {Promise<Array<Fl32_Cms_Back_Publication_Item>>}
+         */
+        this.list = async ({locale}) => {
+            /** @type {Array<Fl32_Cms_Back_Publication_Item>} */
+            const publications = [];
+            for (const route of await listRoutes({locale})) {
+                const publication = await source.readAvailable({locale, route});
+                if (publication) publications.push(publication);
+            }
+            return publications;
         };
     }
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.12.0] - 2026-12-14
+
+### Added
+
+- Add a replaceable HTML publication data enricher for host-provided template values while protecting CMS-owned render data (issue #39).
+- Add explicit host-declared standalone HTML resources, locale alternates and independent sitemap and llms.txt discovery preferences (issue #40).
+- Add an opt-in projection of keyed Markdown sections for host-composed pages, using the existing Markdown renderer (issue #41).
+
+### Changed
+
+- Make publication dates optional while retaining strict calendar validation when supplied; title and description remain required (issue #38).
+
 ## [0.11.0] - 2026-12-01
 
 ### Added

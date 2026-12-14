@@ -96,24 +96,33 @@ it('generates site discovery with a host policy substituted through real CLI DI 
             getStaticPrefixes = () => ['/assets/', '/files/'];
             getPresentationName = ({route}) => route.startsWith('docs/') ? 'docs.html' : 'page.html';
         }`);
+        await write('host/DiscoveryPolicy.mjs', `export default class DiscoveryPolicy {
+            getHtmlResources = async () => [{url: '/de/archive', locale: 'de', alternates: {de: '/de/archive'}}];
+            getLlmsDescription = async () => 'Host site';
+        }`);
         await write('host/Preprocessor.mjs', `export default function Preprocessor() {
-            return depId => depId.address === 'Fl32_Cms_Back_Publication_Policy'
-                ? Object.freeze({...depId, address: 'Host_Policy'}) : depId;
+            return depId => {
+                if (depId.address === 'Fl32_Cms_Back_Publication_Policy') return Object.freeze({...depId, address: 'Host_Policy'});
+                if (depId.address === 'Fl32_Cms_Back_Discovery_Policy') return Object.freeze({...depId, address: 'Host_DiscoveryPolicy'});
+                return depId;
+            };
         }`);
         await write('bootstrap/di-config.mjs', `export default class Configurator {
             configure() { return {container: {preprocessors: ['Fl32_Cms_Back_Di_Preprocessor$', 'Host_Preprocessor$']}}; }
         }`);
         await write('tmpl/web/de/page.html', '<article>Host page</article>');
         await write('tmpl/web/de/docs.html', '<article>Host docs</article>');
+        await write('tmpl/web/de/archive.html', '<article>Standalone archive</article>');
         await fs.rm(path.join(root, 'tmpl/web/de/publication.html'));
         await run();
         const llms = await fs.readFile(path.join(root, 'web/llms.txt'), 'utf8');
+        assert.match(llms, /^# Host site/m);
         assert.deepEqual(llms.split('\n').filter(line => line.startsWith('- ')), [
             '- https://example.test/about.md', '- https://example.test/docs/page.md', '- https://example.test/index.md',
         ]);
         const sitemap = await fs.readFile(path.join(root, 'web/sitemap.xml'), 'utf8');
         assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]), [
-            'https://example.test/', 'https://example.test/de/about', 'https://example.test/en/', 'https://example.test/en/about', 'https://example.test/en/docs/page',
+            'https://example.test/', 'https://example.test/de/about', 'https://example.test/de/archive', 'https://example.test/en/', 'https://example.test/en/about', 'https://example.test/en/docs/page',
         ]);
         assert.doesNotMatch(sitemap, /assets|files|index|\.md|\.html/);
     } finally { await fs.rm(root, {recursive: true, force: true}); }

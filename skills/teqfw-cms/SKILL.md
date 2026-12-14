@@ -151,11 +151,10 @@ Missing/invalid exact sources never create translated or fallback URLs.
 Optional YAML boolean `indexable: false` excludes that source from sitemap and,
 when neutral-selected, llms.txt, without changing public delivery or neutral selection.
 Sitemap selection never expands llms.txt into a list of translations. Public Markdown
-sources remain distinct by locale even with identical text. Standalone HTML pages,
-layouts, includes, error presentations including `404.html`, assets, private files,
-reserved endpoints, static exclusions and invalid sources remain outside generated
-publication discovery. Standalone HTML needs explicit host eligibility, not a template
-scan. URLs use the configured origin, are unique, sorted and XML-escaped. Mixed
+sources remain distinct by locale even with identical text. Explicitly declared public
+standalone HTML pages join HTML-inclusive sitemaps. Layouts, includes, error
+presentations including `404.html`, assets, private files, reserved endpoints, static
+exclusions and invalid sources are not discovered by scanning. URLs use the configured origin, are unique, sorted and XML-escaped. Mixed
 format discovery does not guarantee separate search-engine indexing. See the
 [discovery guide](../../docs/publications.md#discovery-and-agent-contact).
 
@@ -249,3 +248,11 @@ TypeScript from falling back to checking untyped JavaScript in dependencies.
 
 When changing package behavior, verify the real CLI startup path and the
 published package boundary rather than relying only on isolated DI fixtures.
+
+Publication front matter requires nonempty `title` and `description`. `date` is optional; when supplied it must be a valid ISO calendar date string. No date is inferred from timestamps or defaults; hosts may require one for their own collections.
+
+For host-specific HTML publication data, replace `Fl32_Cms_Back_Publication_Enricher$` and implement async `enrich({req, publication, data})`. Return a plain object with new top-level template keys; CMS keys are reserved. Inputs other than the original request are independent deep snapshots, and the request is not automatically exposed to templates. `publication.route` and source `publication.locale` identify the selected source (`''` is unlocalized); `data.locale` is the same source locale, including the empty string for an unlocalized source. Errors follow HTML rendering's existing error path; Markdown and discovery do not invoke the extension.
+
+To compose authored sections, explicitly call `Fl32_Cms_Back_Publication_Blocks$.project({markdown: publication.markdown})`. Keyed headings such as `## My story <!-- bio -->` yield `bio: {title, html}`. The title preserves heading text and inline Markdown without the key comment; HTML uses the standard renderer. Blocks end at the next keyed heading, preamble is excluded, fenced code cannot start a block, duplicates and malformed keys fail, and unkeyed content yields an empty object. Hosts validate required keys and own composition; raw Markdown and whole-body rendering remain unchanged.
+
+Replace `Fl32_Cms_Back_Discovery_Policy$` to declare actual public standalone HTML resources using `getHtmlResources()` entries `{url, locale, alternates, xDefault?}` and optionally a site description through `getLlmsDescription()`. Canonical URLs are absolute paths; each alternates map must include its own locale and URL. Alternate targets must exist in the eligible HTML inventory with the matching locale; explicitly valid x-default targets must also exist there. Collisions with Markdown HTML canonicals fail. The default declares no standalone pages; no template scan occurs. HTML-only resources enter HTML-inclusive sitemaps but not Markdown links in llms.txt. Front matter booleans `sitemap: false` and `llms: false` independently exclude the source from those outputs; `indexable: false` excludes both. These preferences do not restrict access.

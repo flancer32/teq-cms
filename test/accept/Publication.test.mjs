@@ -25,6 +25,7 @@ import StaticRoute from '../../src/Back/Web/Handler/StaticRoute.mjs';
 import Source from '../../src/Back/Publication/Source.mjs';
 import Catalog from '../../src/Back/Publication/Catalog.mjs';
 import Generator from '../../src/Back/Discovery/Generator.mjs';
+import DiscoveryPolicy from '../../src/Back/Discovery/Policy.mjs';
 import Handler from '../../src/Back/Publication/Handler.mjs';
 import Plugin from '../../src/Back/Cli/Plugin.mjs';
 import Pipeline from '../../node_modules/@teqfw/web/src/Back/PipelineEngine.mjs';
@@ -70,13 +71,13 @@ async function fixture({presentationLocale = 'de', defaultLocale} = {defaultLoca
     await fs.mkdir(path.dirname(presentationFile), {recursive: true});
     await fs.writeFile(presentationFile, presentation);
     const render = new Render({log: logger, actFind, actLoad, engine: new Mustache({mustache, log: logger})});
-    const generator = new Generator({config, routing, catalog, tmplConfig, fs, path});
+    const generator = new Generator({config, routing, catalog, policy: new DiscoveryPolicy({}), tmplConfig, fs, path});
     const respond = new Respond({http2});
     const errors = new ErrorRespond({policy: new ErrorPolicy(), routing, representation: new Representation(), tmplConfig, render, respond, logger});
     const handNotFound = new NotFound({errors, dtoInfo: info, STAGE});
     const rendered = [];
     const handler = new Handler({
-        config, routing, helpWeb: new Web({http2, tmplConfig}), representation: new Representation(), tmplConfig, source, catalog, respond, errors, dtoInfo: info, STAGE, logger, path,
+        config, routing, helpWeb: new Web({http2, tmplConfig}), representation: new Representation(), tmplConfig, source, catalog, enricher: {enrich: async () => ({})}, respond, errors, dtoInfo: info, STAGE, logger, path,
         render: {perform: async value => {
             rendered.push(value);
             return render.perform(value);
@@ -351,7 +352,7 @@ describe('Markdown publication through the CMS plugin and web pipeline', () => {
         const app = await fixture();
         const secret = await fs.mkdtemp(path.join(os.tmpdir(), 'teq-cms-secret-'));
         try {
-            await app.write('en', 'journal/broken', '---\ntitle: No date\ndescription: Missing date\n---\nSecret body\n');
+            await app.write('en', 'journal/broken', '---\ntitle: Broken date\ndescription: Invalid date\ndate: 2026-02-31\n---\nSecret body\n');
             for (const prefix of ['', '/en']) {
                 for (const suffix of ['', '.md', '.html']) assert.equal((await app.send(`${prefix}/journal/broken${suffix}`)).status, 404);
             }

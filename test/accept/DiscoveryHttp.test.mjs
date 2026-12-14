@@ -49,20 +49,42 @@ for (const mode of ['site', 'families']) {
                 getStaticPrefixes = () => ['/assets/', '/files/', '/docs/files/'];
                 getPresentationName = ({route}) => route === 'raw' ? 'missing.html' : 'publication.html';
             }`);
+            await write('host/Enricher.mjs', `export default class Enricher {
+                constructor({blocks}) {
+                    this.enrich = async ({req, publication}) => ({
+                        topic: new URL(req.url, 'http://localhost').searchParams.get('topic') === 'guide' ? 'guide' : 'default',
+                        blocks: blocks.project({markdown: publication.markdown}),
+                    });
+                }
+            }
+            export const __deps__ = Object.freeze({default: Object.freeze({blocks: 'Fl32_Cms_Back_Publication_Blocks$'})});`);
+            await write('host/DiscoveryPolicy.mjs', `export default class DiscoveryPolicy {
+                getHtmlResources = async () => [{url: '/en/archive', locale: 'en', alternates: {en: '/en/archive'}, xDefault: '/en/archive'}];
+                getLlmsDescription = async () => 'Host site';
+            }`);
             await write('host/Preprocessor.mjs', `export default function Preprocessor() {
-                return depId => depId.address === 'Fl32_Cms_Back_Publication_Policy'
-                    ? Object.freeze({...depId, address: 'Host_Policy'}) : depId;
+                return depId => {
+                    if (depId.address === 'Fl32_Cms_Back_Publication_Policy') return Object.freeze({...depId, address: 'Host_Policy'});
+                    if (depId.address === 'Fl32_Cms_Back_Publication_Enricher') return Object.freeze({...depId, address: 'Host_Enricher'});
+                    if (depId.address === 'Fl32_Cms_Back_Discovery_Policy') return Object.freeze({...depId, address: 'Host_DiscoveryPolicy'});
+                    return depId;
+                };
             }`);
             await write('bootstrap/di-config.mjs', `export default class Configurator {
                 configure() { return {container: {preprocessors: ['Fl32_Cms_Back_Di_Preprocessor$', 'Host_Preprocessor$']}}; }
             }`);
-            await write('tmpl/web/de/publication.html', '<link rel="canonical" href="{{ canonicalUrl }}">{% for language, url in alternateUrls %}<a hreflang="{{ language }}" href="{{ url }}"></a>{% endfor %}{% if markdownAlternateUrl %}<link rel="alternate" type="text/markdown" href="{{ markdownAlternateUrl }}">{% endif %}<main>{{ publication.html | safe }}</main>');
+            await write('tmpl/web/de/publication.html', '<link rel="canonical" href="{{ canonicalUrl }}">{% for language, url in alternateUrls %}<a hreflang="{{ language }}" href="{{ url }}"></a>{% endfor %}{% if markdownAlternateUrl %}<link rel="alternate" type="text/markdown" href="{{ markdownAlternateUrl }}">{% endif %}<main>{{ publication.html | safe }}</main>{% if blocks.intro %}<section data-topic="{{ topic }}">{{ blocks.intro.html | safe }}</section>{% endif %}');
+            await write('tmpl/web/en/archive.html', `<link rel="canonical" href="${origin}/en/archive"><article>Standalone archive</article>`);
             const route = name => mode === 'families' ? `docs/${name}` : name;
             const variants = [
                 ['en', 'about'], ['ru', 'about'], ['en', 'single'], ['de', 'fallback'], ['ru', 'other'],
                 ['en', 'index'], ['ru', 'index'], ['en', 'nested/index'], ['ru', 'broken'], ['ru', 'optout'],
+                ['en', 'composed'], ['ru', 'composed'],
             ];
             for (const [locale, name] of variants) await write(`tmpl/web/${locale}/${route(name)}.md`, content(`${locale}-${name}`));
+            for (const locale of ['en', 'ru']) {
+                await write(`tmpl/web/${locale}/${route('composed')}.md`, `---\ntitle: ${locale} composed\ndescription: Composed page\n---\n## Introduction <!-- intro -->\n\nHello ${locale} [Guide][guide].\n\n[guide]: https://example.test/guide\n`);
+            }
             await write(`tmpl/web/en/${route('broken')}.md`, 'invalid');
             await write(`tmpl/web/en/${route('optout')}.md`, content('optout', 'indexable: false\n'));
             await write(`tmpl/web/en/${route('hidden')}.md`, content('hidden', 'indexable: false\n'));
@@ -79,7 +101,7 @@ for (const mode of ['site', 'families']) {
             await write('web/assets/ready.txt', 'Ready');
             if (mode === 'families') await write('tmpl/web/en/raw/page.md', content('en-raw'));
             if (mode === 'site') {
-                for (const name of ['plain', 'index']) await write(`tmpl/web/${name}.md`, content(`unlocalized-${name}`));
+                for (const name of ['plain', 'index']) await write(`tmpl/web/${name}.md`, `---\ntitle: Undated ${name}\ndescription: Undated site ${name}\n---\n# Undated ${name}\n`);
                 await write('tmpl/web/en/raw.md', content('en-raw'));
                 await write('tmpl/web/en/plain.md', content('en-plain'));
                 // Corrupt neutral candidate cannot suppress the valid exact Russian variant.
@@ -93,6 +115,7 @@ for (const mode of ['site', 'families']) {
             const mixed = await read('sitemap.xml');
             const llms = await read('llms.txt');
             const robots = await read('robots.txt');
+            assert.match(llms, /^# Host site/m);
             await generate();
             assert.equal(await read('sitemap.xml'), mixed);
             assert.equal(await read('llms.txt'), llms);
@@ -102,8 +125,10 @@ for (const mode of ['site', 'families']) {
                 `/${route('about')}.md`, `/ru/${route('about')}.md`, `/${route('single')}.md`,
                 `/${route('fallback')}.md`, `/ru/${route('other')}.md`, `/ru/${route('broken')}.md`,
                 `/${route('index')}.md`, `/ru/${route('index')}.md`, `/${route('nested/index')}.md`, `/ru/${route('optout')}.md`,
+                `/${route('composed')}.md`, `/ru/${route('composed')}.md`,
             ];
             const htmlPaths = variants.map(([locale, name]) => mode === 'site' && name === 'index' ? `/${locale}/` : `/${locale}/${route(name)}`);
+            htmlPaths.push('/en/archive');
             if (mode === 'site') {
                 markdownPaths.push('/plain.md', '/en/plain.md', '/en/index.md', '/raw.md', '/ru/blocked.md');
                 htmlPaths.push('/', '/plain', '/en/plain', '/ru/blocked');
@@ -115,6 +140,7 @@ for (const mode of ['site', 'families']) {
             assert.ok(!urls.includes(origin + `/en/${route('about')}.md`));
             assert.ok(!urls.includes(origin + `/en/${route('about')}.html`));
             assert.match(llms, new RegExp(`${route('about')}\\.md`));
+            assert.ok(!llms.includes('archive'));
             assert.ok(!llms.includes(`/ru/${route('about')}.md`));
             assert.ok(!llms.includes('optout'));
             assert.ok(!urls.includes(origin + `/${route('optout')}.md`));
@@ -154,6 +180,7 @@ for (const mode of ['site', 'families']) {
                     assert.ok(res.body.includes(`rel="canonical" href="${url}"`), res.body);
                     for (const href of res.body.matchAll(/href="([^"]+)"/g)) {
                         if (!urls.includes(href[1])) {
+                            if (href[1] === 'https://example.test/guide') continue;
                             // Non-indexable variants remain valid HTTP alternates, independently of discovery.
                             assert.ok([origin + `/en/${route('optout')}`, origin + `/${route('optout')}.md`].includes(href[1]), href[1]);
                             assert.equal((await request(href[1], {accept: 'text/html'})).status, 200);
@@ -169,6 +196,16 @@ for (const mode of ['site', 'families']) {
             }
             assert.match((await request(origin + `/${route('about')}.md`, {accept: 'text/html', 'accept-language': 'ru'})).body, /# en-about/);
             assert.match((await request(origin + `/ru/${route('about')}.md`, {accept: 'text/html'})).body, /# ru-about/);
+            const composedRaw = await request(origin + `/en/${route('composed')}.md`, {accept: 'text/html'});
+            assert.match(composedRaw.body, /<!-- intro -->/);
+            assert.match(composedRaw.body, /\[Guide\]\[guide\]/);
+            const composedHtml = await request(origin + `/en/${route('composed')}?topic=guide`, {accept: 'text/html'});
+            assert.equal(composedHtml.status, 200);
+            assert.match(composedHtml.body, /data-topic="guide"/);
+            assert.match(composedHtml.body, /Hello en <a href="https:\/\/example\.test\/guide">Guide<\/a>/);
+            const archive = await request(origin + '/en/archive', {accept: 'text/html'});
+            assert.equal(archive.status, 200);
+            assert.match(archive.body, /Standalone archive/);
             // Non-indexable remains public; discovery preference does not alter routing.
             assert.equal((await request(origin + `/en/${route('hidden')}.md`)).status, 200);
             assert.equal((await request(origin + (mode === 'site' ? '/en/raw.html' : '/en/raw/page.html'))).status, 404);

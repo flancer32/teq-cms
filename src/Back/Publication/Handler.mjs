@@ -16,6 +16,7 @@ export default class Fl32_Cms_Back_Publication_Handler {
      * @param {Fl32_Tmpl_Back_Config} deps.tmplConfig
      * @param {Fl32_Cms_Back_Publication_Source} deps.source
      * @param {Fl32_Cms_Back_Publication_Catalog} deps.catalog
+     * @param {Fl32_Cms_Back_Publication_Enricher} deps.enricher
      * @param {Fl32_Tmpl_Back_Service_Render} deps.render
      * @param {Fl32_Cms_Back_Web_Error_Respond} deps.errors
      * @param {TeqFw_Web_Back_Helper_Respond} deps.respond
@@ -24,7 +25,7 @@ export default class Fl32_Cms_Back_Publication_Handler {
      * @param {TeqFw_Log_Provider} deps.logger
      * @param {typeof import('node:path')} deps.path
      */
-    constructor({config, routing, helpWeb, representation, tmplConfig, source, catalog, render, respond, errors, dtoInfo, STAGE, logger, path}) {
+    constructor({config, routing, helpWeb, representation, tmplConfig, source, catalog, enricher, render, respond, errors, dtoInfo, STAGE, logger, path}) {
         const log = logger.forSource('Fl32_Cms_Back_Publication_Handler');
         const info = dtoInfo.create({
             name: 'Fl32_Cms_Back_Publication_Handler',
@@ -165,7 +166,19 @@ export default class Fl32_Cms_Back_Publication_Handler {
                         alternateUrls,
                         markdownAlternateUrl: markdown ? new URL(routing.getMarkdownUrl({route}), base).href : undefined,
                     };
-                    const result = await render.perform({...presentation, data, options: {}});
+                    const extension = await enricher.enrich({
+                        req,
+                        publication: structuredClone(item),
+                        data: structuredClone(data),
+                    });
+                    if (!extension || typeof extension !== 'object' || Array.isArray(extension) ||
+                        Object.getPrototypeOf(extension) !== Object.prototype) {
+                        throw new Error('Publication enrichment must return a plain object.');
+                    }
+                    for (const key of Object.keys(extension)) {
+                        if (Object.hasOwn(data, key)) throw new Error(`Publication enrichment cannot replace CMS data: ${key}`);
+                    }
+                    const result = await render.perform({...presentation, data: {...data, ...extension}, options: {}});
                     if (result.resultCode !== 'SUCCESS' || typeof result.content !== 'string') {
                         throw new Error(`Publication presentation failed: ${result.resultCode}`);
                     }
@@ -193,6 +206,7 @@ export const __deps__ = Object.freeze({
         tmplConfig: 'Fl32_Tmpl_Back_Config$',
         source: 'Fl32_Cms_Back_Publication_Source$',
         catalog: 'Fl32_Cms_Back_Publication_Catalog$',
+        enricher: 'Fl32_Cms_Back_Publication_Enricher$',
         render: 'Fl32_Tmpl_Back_Service_Render$',
         respond: 'TeqFw_Web_Back_Helper_Respond$',
         errors: 'Fl32_Cms_Back_Web_Error_Respond$',

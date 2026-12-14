@@ -158,14 +158,21 @@ export default class Fl32_Cms_Back_Publication_Source {
                 throw new Error('Publication front matter must be a mapping.');
             }
             if (typeof metadata.title !== 'string' || !metadata.title.trim() ||
-                typeof metadata.description !== 'string' || !metadata.description.trim() ||
-                typeof metadata.date !== 'string' ||
+                typeof metadata.description !== 'string' || !metadata.description.trim()) {
+                throw new Error('Publication requires title and description.');
+            }
+            if (metadata.date !== undefined && (typeof metadata.date !== 'string' ||
                 !/^\d{4}-\d{2}-\d{2}$/.test(metadata.date) ||
-                new Date(`${metadata.date}T00:00:00Z`).toISOString().slice(0, 10) !== metadata.date) {
-                throw new Error('Publication requires title, description and ISO date.');
+                new Date(`${metadata.date}T00:00:00Z`).toISOString().slice(0, 10) !== metadata.date)) {
+                throw new Error('Publication date must be a valid ISO calendar date.');
             }
             if (metadata.indexable !== undefined && typeof metadata.indexable !== 'boolean') {
                 throw new Error('Publication indexable must be a boolean when supplied.');
+            }
+            for (const field of ['sitemap', 'llms']) {
+                if (metadata[field] !== undefined && typeof metadata[field] !== 'boolean') {
+                    throw new Error(`Publication ${field} must be a boolean when supplied.`);
+                }
             }
             const markdown = match[2];
             const html = marked.parse(markdown, {async: false});

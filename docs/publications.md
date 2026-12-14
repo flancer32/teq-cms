@@ -29,7 +29,7 @@ tmpl/web/publication.html      # shared presentation template
 web/assets/logo.svg           # static resource
 ```
 
-A source contains YAML front matter with nonempty `title`, `description`, and an ISO calendar `date`. Additional fields remain available to the host presentation. Optional `indexable: false` excludes that source from generated discovery without restricting access; use a YAML boolean, not a quoted string:
+A source contains YAML front matter with nonempty `title` and `description`. A `date` is optional; when present it must be a valid ISO calendar date string. TeqCMS does not invent a date or use file modification time. A host may require dates for its own collections. Additional fields remain available to the host presentation. Optional `indexable: false` excludes that source from generated discovery without restricting access; use a YAML boolean, not a quoted string:
 
 ```markdown
 ---
@@ -220,6 +220,58 @@ HTML requires a valid source and readable, nonempty presentation through normal 
 
 Set `indexable: false` in a source's front matter to exclude its representations from sitemap and, if selected by the neutral route, llms.txt. Absent/true keeps it discoverable. This does not make it private, block requests, change neutral selection, or suppress HTTP alternate links. Other indexable language sources still get their exact Markdown addresses; no substitute language is advertised at the excluded source's neutral URL.
 
-Generation uses the validated `BASE_URL` origin and writes unique, sorted absolute URLs with XML escaping. The inventory includes Markdown publications and their HTML projections only. Static exclusions, private files outside public trees, reserved endpoints, invalid sources and dotted sidecars are excluded. Ordinary standalone HTML pages, presentation templates, layouts, includes, assets and error templates such as `404.html` are not enumerated. Hosts needing standalone HTML discovery must supply explicit page eligibility in their separate integration; scanning the template tree is insufficient.
+Generation uses the validated `BASE_URL` origin and writes unique, sorted absolute URLs with XML escaping. The inventory includes Markdown publications and their HTML projections, plus standalone HTML resources explicitly declared by the host. Static exclusions, private files outside public trees, reserved endpoints, invalid sources and dotted sidecars are excluded. Templates, layouts, includes, assets and error templates are never discovered by scanning.
 
 Set `TEQ_CMS__AGENT_MESSAGE_ENABLED=true` to enable `GET /agent/message`. Send `X-Agent-Id` and `X-Agent-Message`; optionally configure `TEQ_CMS__AGENT_MESSAGE_TOKEN` and send `X-Agent-Token`. Accepted messages are stored privately under `var/teq-cms/agent-messages/`. The host owner handles notification and reply outside the CMS.
+
+## Enriching HTML publication data
+
+Replace `Fl32_Cms_Back_Publication_Enricher$` through host DI to add data to HTML publication templates. The default adds nothing. For example:
+
+```js
+export default class Host_Back_Publication_Enricher {
+    async enrich({req, publication, data}) {
+        return {topic: new URL(req.url, 'https://example.com').searchParams.get('topic')};
+    }
+}
+```
+
+The original request is available to the extension but is not automatically exposed to templates. Validate host-provided request data before using it. `publication.route` and `publication.locale` identify the selected source (`locale: ''` means unlocalized); `data.locale` is the same source locale, including the empty string for an unlocalized source. The extension receives independent deep snapshots of publication and render data. Return a plain object with new top-level keys; CMS-owned keys are reserved and collisions fail rendering. Failures use the existing HTML rendering error path. Raw Markdown, discovery and unrelated routes do not invoke the extension.
+
+## Composing named blocks
+
+Hosts can explicitly call `Fl32_Cms_Back_Publication_Blocks$.project({markdown: publication.markdown})` from their enrichment service. A keyed heading begins a block:
+
+```md
+Introduction outside blocks.
+
+## My story <!-- bio -->
+
+The authored section, including unkeyed headings, continues until the next keyed heading.
+```
+
+The result has `bio: {title, html}`. The title is the authored heading text without its comment; inline Markdown remains in the title. Block HTML uses the same renderer as the complete body. Preamble is not a block; fenced code does not introduce keys. Duplicate or malformed keys fail projection; unkeyed documents produce an empty object. Use the same keys in translated files and let the host validate required keys and compose the page. Whole-body rendering and raw Markdown remain available.
+
+## Standalone HTML and discovery preferences
+
+Replace `Fl32_Cms_Back_Discovery_Policy$` to explicitly declare public standalone pages through `getHtmlResources()` and optionally provide `getLlmsDescription()`. Each entry has a canonical absolute-path `url`, `locale`, `alternates` mapping locale tags to canonical paths, and an optional `xDefault` canonical path. Each alternates map must include the resource’s own locale and canonical path. Alternate targets must exist in the eligible HTML inventory with the corresponding locale; x-default must also target an eligible HTML URL. Duplicate declarations and routes claimed by Markdown publications fail generation. Declare only actual public pages, never layouts, includes, error pages, redirects or private resources. Standalone HTML enters HTML-inclusive sitemaps and is not listed as Markdown in llms.txt. The default policy declares none. `getLlmsDescription()` supplies the llms.txt heading; an empty string uses `Published Markdown`.
+
+For example, a host with two public localized HTML-only pages can supply:
+
+```js
+export default class Host_Back_Discovery_Policy {
+    async getHtmlResources() {
+        const alternates = {en: '/en/archive', ru: '/ru/archive'};
+        return [
+            {url: '/en/archive', locale: 'en', alternates},
+            {url: '/ru/archive', locale: 'ru', alternates},
+        ];
+    }
+
+    async getLlmsDescription() { return 'Site publications'; }
+}
+```
+
+Register this class as the replacement for `Fl32_Cms_Back_Discovery_Policy$` in the host DI composition. The host remains responsible for ensuring the pages are reachable at those paths.
+
+In Markdown front matter, boolean `sitemap: false` excludes the source from sitemap; `llms: false` independently excludes it from llms.txt. `indexable: false` still excludes both regardless of these settings. These preferences do not restrict access or change source selection. HTML sitemap entries include available locale alternates; x-default is emitted only when explicitly valid.

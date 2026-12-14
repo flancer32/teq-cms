@@ -44,4 +44,5 @@ canonical links. Markdown discovery retains the explicit neutral `.md` URL for i
 selected source and exact locale `.md` for other sources, independently of HTML
 availability. llms.txt remains neutral-only. Optional YAML boolean `indexable: false`
 in source front matter excludes its generated discovery entries, retaining public
-routing and source preference. Regenerate with `teq cms:generate` after changes.
+routing and source preference. Boolean `sitemap: false` and `llms: false` independently
+exclude each output; `indexable: false` takes precedence. Regenerate with `teq cms:generate` after changes.

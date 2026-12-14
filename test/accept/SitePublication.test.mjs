@@ -20,6 +20,8 @@ import Source from '../../src/Back/Publication/Source.mjs';
 import Catalog from '../../src/Back/Publication/Catalog.mjs';
 import Publication from '../../src/Back/Publication/Handler.mjs';
 import Generator from '../../src/Back/Discovery/Generator.mjs';
+import DiscoveryPolicy from '../../src/Back/Discovery/Policy.mjs';
+import Blocks from '../../src/Back/Publication/Blocks.mjs';
 import StaticRoute from '../../src/Back/Web/Handler/StaticRoute.mjs';
 import Template from '../../src/Back/Web/Handler/Template.mjs';
 import AgentMessage from '../../src/Back/Web/Handler/AgentMessage.mjs';
@@ -82,7 +84,9 @@ async function fixture(options = {}) {
     const errors = new ErrorRespond({policy: new ErrorPolicy(), routing, representation: new Representation(), tmplConfig, render, respond, logger});
     const handNotFound = new NotFound({errors, dtoInfo: dtoInfo, STAGE});
     const rendered = [];
-    const handPublication = new Publication({config, routing, helpWeb: new Web({http2, tmplConfig}), representation: new Representation(), tmplConfig, source, catalog, respond, errors, dtoInfo, STAGE, logger, path,
+    const enricher = options.enricher ?? {enrich: async () => ({})};
+    const discoveryPolicy = options.discoveryPolicy ?? new DiscoveryPolicy({});
+    const handPublication = new Publication({config, routing, helpWeb: new Web({http2, tmplConfig}), representation: new Representation(), tmplConfig, source, catalog, enricher, respond, errors, dtoInfo, STAGE, logger, path,
         render: {perform: async params => { rendered.push(params); return render.perform(params); }}});
     const handStatic = new Static({registry: new Registry({configFactory: new StaticConfig({path}), logger}),
         fileService: new FileService({fs: fsSync, http2, path, logger, helpMime: new Mime(), resolver: new Resolver({path}), fallback: new Fallback({fs: fsSync, path})}),
@@ -109,8 +113,8 @@ async function fixture(options = {}) {
         if (!res.writableFinished) await once(res, 'finish');
         return res;
     };
-    return {root, source, catalog, routing, config, rendered, templateCalls, accepted, write, send,
-        generator: new Generator({config, routing, catalog, tmplConfig, fs, path})};
+    return {root, source, catalog, routing, config, policy, rendered, templateCalls, accepted, write, send,
+        generator: new Generator({config, routing, catalog, policy: discoveryPolicy, tmplConfig, fs, path})};
 }
 
 it('publishes top-level and nested Markdown with the same corpus and canonical links as discovery', async () => {
@@ -157,6 +161,98 @@ it('publishes top-level and nested Markdown with the same corpus and canonical l
         for (const match of files.sitemap.matchAll(/<loc>(.*?)<\/loc>/g)) assert.equal((await app.send(new URL(match[1]).pathname)).status, 200);
         for (const item of await app.catalog.list({locale: ''})) assert.equal((await app.send(app.routing.getUrl(item))).status, 200);
     } finally { await fs.rm(app.root, {recursive: true, force: true}); }
+});
+
+it('publishes undated site pages and home through Markdown, catalog, and discovery', async () => {
+    const app = await fixture();
+    const home = '---\ntitle: Home\ndescription: Welcome\n---\n# Home\n';
+    const about = '---\ntitle: About\ndescription: About this site\nllms: false\n---\n# About\n';
+    try {
+        await app.write('tmpl/web/index.md', home);
+        await app.write('tmpl/web/about.md', about);
+        await app.write('tmpl/web/en/about.md', text('English About'));
+        await app.write('tmpl/web/notice.md', '---\ntitle: Notice\ndescription: Notice\nllms: false\n---\n# Notice\n');
+        await app.write('tmpl/web/sitemap-only.md', '---\ntitle: Sitemap only\ndescription: Sitemap only\nsitemap: false\n---\n# Sitemap only\n');
+
+        assert.equal((await app.send('/index.md')).body, home);
+        assert.equal((await app.send('/about.md')).body, about);
+        assert.equal((await app.send('/about', {accept: 'text/markdown'})).body, about);
+        assert.equal((await app.source.read({locale: '', route: 'index'})).metadata.date, undefined);
+        assert.equal((await app.catalog.listNeutral()).length, 4);
+
+        const files = await app.generator.build();
+        assert.deepEqual(files.llms.split('\n').filter(line => line.startsWith('- ')), [
+            'https://example.test/index.md', 'https://example.test/sitemap-only.md',
+        ].map(value => `- ${value}`));
+        assert.deepEqual([...files.sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]), [
+            'https://example.test/', 'https://example.test/about', 'https://example.test/en/about', 'https://example.test/notice',
+        ]);
+        assert.equal((await app.send('/sitemap-only.md')).status, 200);
+    } finally { await fs.rm(app.root, {recursive: true, force: true}); }
+});
+
+it('allows host HTML composition with safe request enrichment and immutable CMS render data', async () => {
+    const calls = [];
+    const blocks = new Blocks({marked});
+    const app = await fixture({enricher: {enrich: async ({req, publication, data}) => {
+        calls.push({req, publication, data});
+        publication.metadata.title = 'Changed by host';
+        data.allowedLocales.push('mutated');
+        data.publication.metadata.title = 'Changed through render snapshot';
+        const query = new URL(req.url, 'https://example.test').searchParams;
+        const topic = query.get('topic') === 'design' ? 'design' : 'general';
+        return {topic, blocks: blocks.project({markdown: publication.markdown})};
+    }}});
+    try {
+        app.policy.getPresentationName = () => 'composed.html';
+        await app.write('tmpl/web/de/composed.html', '<h1>{{topic}}</h1>{{{blocks.intro.html}}}<small>{{publication.metadata.title}}</small>');
+        await app.write('tmpl/web/composed.md', '---\ntitle: Composed\ndescription: Composed page\n---\n## Introduction <!-- intro -->\n\nHello from Markdown.\n');
+        const result = await app.send('/composed.html?topic=design');
+        assert.equal(result.status, 200);
+        assert.match(result.body, /<h1>design<\/h1>/);
+        assert.match(result.body, /Hello from Markdown/);
+        assert.match(result.body, /<small>Composed<\/small>/);
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0].publication.locale, '');
+        assert.equal(calls[0].req.url, '/composed.html?topic=design');
+        assert.equal(calls[0].data.locale, '');
+        assert.equal(Object.hasOwn(app.rendered.at(-1).data, 'req'), false);
+        assert.equal(app.rendered.at(-1).data.allowedLocales.includes('mutated'), false);
+        assert.equal(app.rendered.at(-1).data.publication.metadata.title, 'Composed');
+
+        const raw = await app.send('/composed.md');
+        assert.match(raw.body, /<!-- intro -->/);
+        assert.equal(calls.length, 1);
+    } finally { await fs.rm(app.root, {recursive: true, force: true}); }
+});
+
+it('discovers explicit standalone HTML served by ordinary template routing', async () => {
+    const discoveryPolicy = new DiscoveryPolicy({});
+    discoveryPolicy.getHtmlResources = async () => [{url: '/de/archive', locale: 'de', alternates: {de: '/de/archive'}}];
+    const app = await fixture({discoveryPolicy});
+    try {
+        await app.write('tmpl/web/de/archive.html', '<article>Archive page</article>');
+        const page = await app.send('/de/archive');
+        assert.equal(page.status, 200);
+        assert.match(page.body, /Archive page/);
+        const files = await app.generator.build();
+        assert.match(files.sitemap, /<loc>https:\/\/example\.test\/de\/archive<\/loc>/);
+        assert.match(files.sitemap, /hreflang="de" href="https:\/\/example\.test\/de\/archive"/);
+        assert.doesNotMatch(files.llms, /archive/);
+    } finally { await fs.rm(app.root, {recursive: true, force: true}); }
+});
+
+it('turns enrichment failures and reserved CMS data collisions into publication errors', async () => {
+    for (const enricher of [
+        {enrich: async () => ({locale: 'host-locale'})},
+        {enrich: async () => { throw new Error('host enrichment failed'); }},
+    ]) {
+        const app = await fixture({enricher});
+        try {
+            await app.write('tmpl/web/en/page.md', text('Page'));
+            assert.equal((await app.send('/en/page.html')).status, 404);
+        } finally { await fs.rm(app.root, {recursive: true, force: true}); }
+    }
 });
 
 it('uses Markdown, then HTML templates, then web static files for root and ordinary pages', async () => {
