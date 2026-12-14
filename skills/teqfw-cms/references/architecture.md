@@ -51,7 +51,7 @@ guards. See [custom 404 pages](../../../docs/errors.md).
 selection and presentation availability with routing. `TEQ_CMS__SITEMAP_REPRESENTATIONS`
 selects html (default), markdown, or both. Preferred HTML is extensionless; selected
 neutral Markdown keeps its explicit `.md`, other locales use exact `.md`. Home/index
-aliases are deduplicated; nested indexes remain explicit. Markdown survives unavailable
+aliases are deduplicated; nested indexes use trailing-slash HTML canonicals and source-shaped `/index.md` Markdown URLs. Extensionless paths prefer direct sources without a slash and nested indexes with a slash; identity selection precedes locale and validation. Markdown survives unavailable
 HTML. Boolean front matter `indexable: false` excludes source discovery without changing
 routing. llms.txt and HTML Markdown alternates retain neutral scope. Explicit host-declared public standalone HTML resources join HTML sitemap inventory;
 layouts, includes, errors and static/private/reserved resources are not discovered by scanning. The generator emits deterministic unique sorted absolute escaped URLs.

@@ -40,6 +40,9 @@ export default class Fl32_Cms_Back_Publication_Catalog {
         /** @param {object} params @param {string} params.route @returns {Promise<boolean>} */
         this.hasRoute = async params => source.hasRoute(params);
 
+        /** @param {object} params @param {string} params.route @param {boolean} [params.trailingSlash] @param {boolean} [params.exact] @returns {Promise<boolean>} */
+        this.hasIdentityAlias = async params => source.hasIdentityAlias(params);
+
         /**
          * Enumerate structurally available HTML projections for a locale.
          * @param {object} deps

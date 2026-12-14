@@ -116,8 +116,7 @@ content; otherwise it requires the exact selected locale source. Presentation-te
 /en/            → negotiated exact English home HTML or Markdown
 ```
 
-`/index` forms are aliases of the root identity; nested `docs/index` remains
-explicit. Only supported terminal lowercase representation suffixes are removed
+`/index` forms are aliases of the root identity. For `/docs`, prefer `docs.md` then `docs/index.md`; for `/docs/`, reverse the order. Both forms resolve the only existing identity, while both sources remain distinct when present. Determine identity across eligible locales before locale selection or source validation: an unavailable or invalid selected source never switches identity or falls through to HTML. Explicit `/docs.md` and `/docs.html` address the direct identity; `/docs/index.md` and `/docs/index.html` address the index identity. Extensionless `/docs/index` prefers `docs/index.md`, then `docs/index/index.md` when the former is absent; root `/index` retains its home alias behavior. Direct HTML canonical is `/docs`, index canonical is `/docs/`; Markdown URLs remain source-shaped. Locale-prefixed paths follow the same rules. Only supported terminal lowercase representation suffixes are removed
 at the HTTP boundary. Source APIs accept strict logical routes. Keep traversal,
 source symlink, locale, and metadata validation intact.
 
@@ -144,7 +143,7 @@ eligible independently of neutral selection. The neutral selected source uses it
 existing explicit `.md` address; other sources use exact `/{locale}/{route}.md`.
 Home uses neutral `/index.md` or exact `/{locale}/index.md`, while HTML uses `/`
 or `/{locale}/`. Deduplicate selected exact Markdown, extensionless Markdown,
-`.html` and root `/index` HTML aliases; keep nested index identities explicit.
+`.html` and `/index` HTML aliases; nested index HTML canonicals end in `/` and their Markdown addresses retain `/index.md`.
 HTML alternates and neutral Markdown alternate/llms URLs retain their conventions.
 Missing/invalid exact sources never create translated or fallback URLs.
 
@@ -255,4 +254,4 @@ For host-specific HTML publication data, replace `Fl32_Cms_Back_Publication_Enri
 
 To compose authored sections, explicitly call `Fl32_Cms_Back_Publication_Blocks$.project({markdown: publication.markdown})`. Keyed headings such as `## My story <!-- bio -->` yield `bio: {title, html}`. The title preserves heading text and inline Markdown without the key comment; HTML uses the standard renderer. Blocks end at the next keyed heading, preamble is excluded, fenced code cannot start a block, duplicates and malformed keys fail, and unkeyed content yields an empty object. Hosts validate required keys and own composition; raw Markdown and whole-body rendering remain unchanged.
 
-Replace `Fl32_Cms_Back_Discovery_Policy$` to declare actual public standalone HTML resources using `getHtmlResources()` entries `{url, locale, alternates, xDefault?}` and optionally a site description through `getLlmsDescription()`. Canonical URLs are absolute paths; each alternates map must include its own locale and URL. Alternate targets must exist in the eligible HTML inventory with the matching locale; explicitly valid x-default targets must also exist there. Collisions with Markdown HTML canonicals fail. The default declares no standalone pages; no template scan occurs. HTML-only resources enter HTML-inclusive sitemaps but not Markdown links in llms.txt. Front matter booleans `sitemap: false` and `llms: false` independently exclude the source from those outputs; `indexable: false` excludes both. These preferences do not restrict access.
+Replace `Fl32_Cms_Back_Discovery_Policy$` to declare actual public standalone HTML resources using `getHtmlResources()` entries `{url, locale, alternates, xDefault?}` and optionally a site description through `getLlmsDescription()`. Canonical URLs are absolute paths; each alternates map must include its own locale and URL. Alternate targets must exist in the eligible HTML inventory with the matching locale; explicitly valid x-default targets must also exist there. Directory canonical URLs retain their declared trailing slash. Collisions with Markdown-owned identities or aliases, including invalid authored sources, fail. The default declares no standalone pages; no template scan occurs. HTML-only resources enter HTML-inclusive sitemaps but not Markdown links in llms.txt. Front matter booleans `sitemap: false` and `llms: false` independently exclude the source from those outputs; `indexable: false` excludes both. These preferences do not restrict access.

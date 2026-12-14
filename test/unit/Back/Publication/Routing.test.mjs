@@ -23,11 +23,14 @@ it('preserves segment boundaries and shares static exclusions with the public co
     for (const route of ['assets/a', 'agent/message', 'en/about', '../private', 'a.prompt']) assert.equal(routing.isPublicRoute(route), false);
     assert.equal(routing.isPublicRoute('about'), true);
     assert.equal(routing.isPublicRoute('docs/nested/page'), true);
+    assert.equal(routing.isPublicRoute('agent/message/index'), true);
+    assert.equal(routing.isPublicRoute('assets/index'), false);
     assert.equal(routing.getUrl({route: 'index'}), '/');
     assert.equal(routing.getMarkdownUrl({route: 'index'}), '/index.md');
     assert.equal(routing.getMarkdownUrl({route: 'index', locale: 'ru'}), '/ru/index.md');
     assert.equal(routing.getMarkdownUrl({route: 'docs/page'}), '/docs/page.md');
     assert.equal(routing.getUrl({route: 'index', locale: 'en'}), '/en/');
-    assert.equal(routing.getUrl({route: 'docs/index', locale: 'en'}), '/en/docs/index');
-    assert.equal(make('families').getUrl({route: 'docs/index'}), '/docs/index');
+    assert.equal(routing.getUrl({route: 'docs/index', locale: 'en'}), '/en/docs/');
+    assert.equal(routing.getUrl({route: 'docs/index/index', locale: 'en'}), '/en/docs/index/');
+    assert.equal(make('families').getUrl({route: 'docs/index'}), '/docs/');
 });

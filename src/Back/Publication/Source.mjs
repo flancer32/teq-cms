@@ -23,6 +23,13 @@ export default class Fl32_Cms_Back_Publication_Source {
         /** @param {unknown} route @returns {boolean} */
         const safeRoute = route => typeof route === 'string' &&
             /^(?:[a-zA-Z0-9_-]+)(?:\/[a-zA-Z0-9_-]+)*$/.test(route);
+        /** @param {string} route @param {boolean} trailingSlash @param {boolean} exact @returns {Array<string>} */
+        const getIdentityCandidates = (route, trailingSlash = false, exact = false) => {
+            if (exact || (route === 'index' && !trailingSlash)) return [route];
+            if (route === 'index' && trailingSlash) return ['index/index', 'index'];
+            if (trailingSlash) return [`${route}/index`, route];
+            return [route, `${route}/index`];
+        };
 
         /** @param {string} route @returns {Fl32_Cms_Back_Publication_OptionalFamily} */
         this.getFamily = route => families.find(family =>
@@ -60,7 +67,8 @@ export default class Fl32_Cms_Back_Publication_Source {
                     try {
                         await fs.lstat(path.join(root, locale, `${route}.md`));
                     } catch (error) {
-                        if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') continue;
+                        if (error && typeof error === 'object' && 'code' in error &&
+                            (error.code === 'ENOENT' || error.code === 'ENOTDIR')) continue;
                         return null;
                     }
                     return this.readAvailable({locale, route});
@@ -87,7 +95,8 @@ export default class Fl32_Cms_Back_Publication_Source {
                     await fs.lstat(path.join(root, `${route}.md`));
                     return this.readAvailable({locale: '', route});
                 } catch (error) {
-                    if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) return null;
+                    if (!(error && typeof error === 'object' && 'code' in error &&
+                        (error.code === 'ENOENT' || error.code === 'ENOTDIR'))) return null;
                 }
             }
             return locale && locales.includes(locale) ? this.readAvailable({locale, route}) : null;
@@ -106,8 +115,47 @@ export default class Fl32_Cms_Back_Publication_Source {
                     await fs.lstat(path.join(root, locale, `${route}.md`));
                     return true;
                 } catch (error) {
-                    if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) return true;
+                    // ENOTDIR means an ancestor is an ordinary file, not an authored
+                    // Markdown source (for example tmpl/web/page blocking page/index.md).
+                    if (!(error && typeof error === 'object' && 'code' in error &&
+                        (error.code === 'ENOENT' || error.code === 'ENOTDIR'))) return true;
                 }
+            }
+            return false;
+        };
+
+        /**
+         * Resolve the source identity from the path spelling before locale/source validation.
+         * Explicit `.../index` remains the old alias for the index identity; `.../index/`
+         * may independently identify its own nested directory index.
+         * @param {object} params
+         * @param {string} params.route
+         * @param {boolean} [params.trailingSlash]
+         * @returns {Promise<Fl32_Cms_NullableString>}
+         */
+        this.resolveIdentity = async params => {
+            const {route, trailingSlash = false} = params;
+            if (!safeRoute(route)) return null;
+            for (const candidate of getIdentityCandidates(route, trailingSlash)) {
+                if (this.getFamily(candidate) && await this.hasRoute({route: candidate})) return candidate;
+            }
+            return null;
+        };
+
+        /**
+         * Whether an authored source claims this route or its directory-index alias.
+         * Used for host discovery collision checks, including invalid source files.
+         * @param {object} params
+         * @param {string} params.route
+         * @param {boolean} [params.trailingSlash]
+         * @param {boolean} [params.exact]
+         * @returns {Promise<boolean>}
+         */
+        this.hasIdentityAlias = async params => {
+            const {route, trailingSlash = false, exact = false} = params;
+            if (!safeRoute(route)) return false;
+            for (const candidate of getIdentityCandidates(route, trailingSlash, exact)) {
+                if (this.getFamily(candidate) && await this.hasRoute({route: candidate})) return true;
             }
             return false;
         };

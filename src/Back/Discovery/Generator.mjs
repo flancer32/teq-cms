@@ -44,28 +44,29 @@ export default class Generator {
                 }
                 return url.href;
             };
-            /** @param {string} urlPath @returns {string} */
+            /** @param {string} urlPath @returns {Fl32_Cms_Back_Discovery_HtmlPath} */
             const routeForHtmlPath = urlPath => {
                 if (routing.isStatic(urlPath) || routing.isEndpoint(urlPath)) {
                     throw new Error('Standalone HTML discovery cannot claim reserved routes.');
                 }
-                const localeHome = urlPath.endsWith('/') && locales.includes(urlPath.slice(1, -1)) &&
-                    urlPath.split('/').filter(Boolean).length === 1;
-                if (urlPath.includes('//') || (urlPath !== '/' && urlPath.endsWith('/') && !localeHome)) {
+                if (urlPath.includes('//') || /\.html\/$/.test(urlPath)) {
                     throw new Error('Standalone HTML discovery URL is not canonical.');
                 }
+                const trailingSlash = urlPath.length > 1 && urlPath.endsWith('/');
                 let parts = urlPath.split('/').filter(Boolean);
+                const rootAddress = parts.length === 0 || (parts.length === 1 && locales.includes(parts[0]) && trailingSlash);
                 if (parts.length === 1 && locales.includes(parts[0]) && !urlPath.endsWith('/')) {
                     throw new Error('Standalone HTML discovery URL is not canonical.');
                 }
                 if (parts.length && locales.includes(parts[0])) parts = parts.slice(1);
+                const explicitHtml = parts.at(-1)?.endsWith('.html') ?? false;
                 let route = parts.join('/');
                 if (!route || route === 'index' || route === 'index.html') route = 'index';
                 else if (route.endsWith('.html')) route = route.slice(0, -5);
-                if (!route || route === '404' || route.endsWith('/404') || route.endsWith('.md') || !routing.isPublicRoute(route)) {
+                if (!route || route.endsWith('/') || route === '404' || route.endsWith('/404') || route.endsWith('.md') || !routing.isPublicRoute(route)) {
                     throw new Error('Standalone HTML discovery URL is not an eligible public route.');
                 }
-                return route;
+                return {route, trailingSlash, exact: rootAddress || explicitHtml};
             };
             /** @param {string} value @returns {boolean} */
             const validLocale = value => {
@@ -83,9 +84,10 @@ export default class Generator {
                 }
                 const url = absolute(resource.url);
                 const urlPath = new URL(url).pathname;
-                const route = routeForHtmlPath(urlPath);
-                const inLegacyFamily = !routing.isSite() && routing.getFamilies().some(family => route.startsWith(`${family.prefix}/`));
-                if (hostHtml.has(url) || urlLocales.has(url) || inLegacyFamily || await catalog.hasRoute({route})) {
+                const identity = routeForHtmlPath(urlPath);
+                const inLegacyFamily = !routing.isSite() && routing.getFamilies().some(family =>
+                    identity.route.startsWith(`${family.prefix}/`));
+                if (hostHtml.has(url) || urlLocales.has(url) || inLegacyFamily || await catalog.hasIdentityAlias(identity)) {
                     throw new Error(`Duplicate canonical HTML discovery URL: ${url}`);
                 }
                 if (resource.alternates[resource.locale] !== resource.url) {

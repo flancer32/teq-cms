@@ -84,12 +84,14 @@ Only one terminal lowercase `.md` or `.html` representation suffix is supported.
 
 ## Main page and delivery priority
 
-In site mode `/` addresses `index.md` and negotiates HTML or Markdown; `/index.md` guarantees neutral Markdown. Human requests to `/{locale}/` render localized HTML; agent requests read the exact localized source. Unlocalized HTML uses canonical `/`. `/index`, `/index.md`, `/index.html`, and localized `/index` forms are aliases. `/{locale}` and `/{locale}/` both address the localized home projection. `/index.html` uses the same human language selection as `/`. Nested `docs/index.md` has the explicit route `/docs/index`; no implicit nested directory index publication is introduced.
+In site mode `/` addresses `index.md` and negotiates HTML or Markdown; `/index.md` guarantees neutral Markdown. Human requests to `/{locale}/` render localized HTML; agent requests read the exact localized source. Unlocalized HTML uses canonical `/`. `/index`, `/index.md`, `/index.html`, and localized `/index` forms are aliases. `/{locale}` and `/{locale}/` both address the localized home projection. `/index.html` uses the same human language selection as `/`. Nested `docs/index.md` is a separate resource with canonical HTML `/docs/`; `/docs/index.md` and `/docs/index.html` address that identity, as does `/docs/index` when the source exists.
+
+For a safe extensionless `/docs`, the CMS first looks for `docs.md`, then `docs/index.md`; `/docs/` reverses that preference. When only one exists, both spellings select it. When both exist, `/docs` selects the direct source and `/docs/` selects the index. This identity selection considers all eligible source locales before locale selection and validation: a missing selected locale or invalid selected source returns 404 rather than switching identity or falling through to HTML. Explicit `/docs.md` and `/docs.html` always address `docs.md`; `/docs/index.md` and `/docs/index.html` address `docs/index.md`. Extensionless `/docs/index` prefers `docs/index.md`, then `docs/index/index.md` if the former identity is absent; root `/index` retains its existing home alias behavior. The same rules apply with a maintained locale prefix. Canonical HTML links, locale alternates and sitemap use `/docs` for the direct identity and `/docs/` for the index, independent of the requested alias. Markdown links remain source-shaped, such as `/docs.md` and `/docs/index.md`.
 
 For ordinary requests the order is:
 
 1. Existing Markdown publication, including its invalid-source or unavailable-representation 404.
-2. Ordinary HTML/template delivery when the Markdown route is wholly absent.
+2. Ordinary HTML/template delivery when neither applicable Markdown identity exists, including safe directory paths handled by the existing template resolver.
 3. Static files under `web/`.
 4. 404.
 
@@ -212,7 +214,7 @@ For bilingual `/about`, with English selected by neutral Markdown, mixed mode li
 
 The same rules apply in site and family modes. Each valid exact source is considered even if the neutral route cannot select it. Neutral selection still prefers unlocalized → maintained `en` → tmpl default (families: `en` → default), independently of configured locale order and language headers. If no neutral source is available, eligible exact sources use `/{locale}/{route}.md`; missing/invalid translations never create fallback URLs. Authored unlocalized and localized sources are distinct variants, even with identical text.
 
-Home HTML uses `/` for unlocalized content and `/{locale}/` for exact localized content. Neutral home Markdown uses `/index.md`; other localized home sources use `/{locale}/index.md`. The selected localized neutral source's exact `.md` alias is omitted. `/index`, `.html`, and locale-root aliases do not add entries. Nested `section/index` stays explicit.
+Home HTML uses `/` for unlocalized content and `/{locale}/` for exact localized content. Neutral home Markdown uses `/index.md`; other localized home sources use `/{locale}/index.md`. The selected localized neutral source's exact `.md` alias is omitted. `/index`, `.html`, and locale-root aliases do not add entries. Nested `section/index` uses canonical HTML `/section/` and source-shaped Markdown `/section/index.md`; its `/section/index` HTML alias adds no entry when it selects that identity. A separate `section.md` uses `/section`.
 
 HTML requires a valid source and readable, nonempty presentation through normal tmpl fallback. Missing HTML presentation removes only HTML; Markdown remains eligible. Engine errors during HTTP rendering remain request errors; generation checks structural presentation availability and does not execute every page template.
 
@@ -275,3 +277,5 @@ export default class Host_Back_Discovery_Policy {
 Register this class as the replacement for `Fl32_Cms_Back_Discovery_Policy$` in the host DI composition. The host remains responsible for ensuring the pages are reachable at those paths.
 
 In Markdown front matter, boolean `sitemap: false` excludes the source from sitemap; `llms: false` independently excludes it from llms.txt. `indexable: false` still excludes both regardless of these settings. These preferences do not restrict access or change source selection. HTML sitemap entries include available locale alternates; x-default is emitted only when explicitly valid.
+
+Declared standalone HTML directory canonical URLs, such as `/en/blog/`, retain their trailing slash in the sitemap and alternates. Declarations cannot claim Markdown-owned identities or aliases, including invalid authored sources; HTML discovery never scans templates.

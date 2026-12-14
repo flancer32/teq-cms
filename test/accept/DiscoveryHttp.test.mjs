@@ -35,7 +35,7 @@ for (const mode of ['site', 'families']) {
             const origin = `http://127.0.0.1:${port}`;
             const dotenv = selection => [
                 `TEQ_CMS__BASE_URL=${origin}`, `TEQ_CMS__SITEMAP_REPRESENTATIONS=${selection}`,
-                ...(mode === 'families' ? ['TEQ_CMS__PUBLICATION_FAMILIES=[{"prefix":"docs","presentation":"publication.html"},{"prefix":"raw","presentation":"missing.html"}]'] : []),
+                ...(mode === 'families' ? ['TEQ_CMS__PUBLICATION_FAMILIES=[{"prefix":"docs","presentation":"publication.html"},{"prefix":"raw","presentation":"missing.html"},{"prefix":"agent","presentation":"publication.html"}]'] : []),
                 'TEQFW_TMPL__ALLOWED_LOCALES=ru,de,en', 'TEQFW_TMPL__DEFAULT_LOCALE=de',
                 'TEQFW_TMPL__ENGINE=nunjucks', 'TEQFW_WEB__HOST=127.0.0.1', `TEQFW_WEB__PORT=${port}`, '',
             ].join('\n');
@@ -59,7 +59,10 @@ for (const mode of ['site', 'families']) {
             }
             export const __deps__ = Object.freeze({default: Object.freeze({blocks: 'Fl32_Cms_Back_Publication_Blocks$'})});`);
             await write('host/DiscoveryPolicy.mjs', `export default class DiscoveryPolicy {
-                getHtmlResources = async () => [{url: '/en/archive', locale: 'en', alternates: {en: '/en/archive'}, xDefault: '/en/archive'}];
+                getHtmlResources = async () => [
+                    {url: '/en/archive', locale: 'en', alternates: {en: '/en/archive'}, xDefault: '/en/archive'},
+                    {url: '/en/library/', locale: 'en', alternates: {en: '/en/library/'}},
+                ];
                 getLlmsDescription = async () => 'Host site';
             }`);
             await write('host/Preprocessor.mjs', `export default function Preprocessor() {
@@ -75,12 +78,14 @@ for (const mode of ['site', 'families']) {
             }`);
             await write('tmpl/web/de/publication.html', '<link rel="canonical" href="{{ canonicalUrl }}">{% for language, url in alternateUrls %}<a hreflang="{{ language }}" href="{{ url }}"></a>{% endfor %}{% if markdownAlternateUrl %}<link rel="alternate" type="text/markdown" href="{{ markdownAlternateUrl }}">{% endif %}<main>{{ publication.html | safe }}</main>{% if blocks.intro %}<section data-topic="{{ topic }}">{{ blocks.intro.html | safe }}</section>{% endif %}');
             await write('tmpl/web/en/archive.html', `<link rel="canonical" href="${origin}/en/archive"><article>Standalone archive</article>`);
-            const route = name => mode === 'families' ? `docs/${name}` : name;
+            await write('tmpl/web/en/library/index.html', `<link rel="canonical" href="${origin}/en/library/"><article>Standalone library</article>`);
+            const route = name => mode === 'families' ? (name.startsWith('agent/') ? name : `docs/${name}`) : name;
             const variants = [
                 ['en', 'about'], ['ru', 'about'], ['en', 'single'], ['de', 'fallback'], ['ru', 'other'],
-                ['en', 'index'], ['ru', 'index'], ['en', 'nested/index'], ['ru', 'broken'], ['ru', 'optout'],
+                ['en', 'index'], ['ru', 'index'], ['en', 'nested'], ['en', 'nested/index'], ['en', 'index-only/index'], ['ru', 'broken'], ['ru', 'optout'],
                 ['en', 'composed'], ['ru', 'composed'],
             ];
+            if (mode === 'families') variants.push(['en', 'agent/message/index']);
             for (const [locale, name] of variants) await write(`tmpl/web/${locale}/${route(name)}.md`, content(`${locale}-${name}`));
             for (const locale of ['en', 'ru']) {
                 await write(`tmpl/web/${locale}/${route('composed')}.md`, `---\ntitle: ${locale} composed\ndescription: Composed page\n---\n## Introduction <!-- intro -->\n\nHello ${locale} [Guide][guide].\n\n[guide]: https://example.test/guide\n`);
@@ -125,18 +130,27 @@ for (const mode of ['site', 'families']) {
                 `/${route('about')}.md`, `/ru/${route('about')}.md`, `/${route('single')}.md`,
                 `/${route('fallback')}.md`, `/ru/${route('other')}.md`, `/ru/${route('broken')}.md`,
                 `/${route('index')}.md`, `/ru/${route('index')}.md`, `/${route('nested/index')}.md`, `/ru/${route('optout')}.md`,
+                `/${route('nested')}.md`, `/${route('index-only/index')}.md`,
                 `/${route('composed')}.md`, `/ru/${route('composed')}.md`,
             ];
-            const htmlPaths = variants.map(([locale, name]) => mode === 'site' && name === 'index' ? `/${locale}/` : `/${locale}/${route(name)}`);
-            htmlPaths.push('/en/archive');
+            const htmlPaths = variants.map(([locale, name]) => {
+                const current = route(name);
+                if (mode === 'site' && name === 'index') return `/${locale}/`;
+                return current.endsWith('/index')
+                    ? `/${locale}/${current.slice(0, -'/index'.length)}/`
+                    : `/${locale}/${current}`;
+            });
+            htmlPaths.push('/en/archive', '/en/library/');
             if (mode === 'site') {
                 markdownPaths.push('/plain.md', '/en/plain.md', '/en/index.md', '/raw.md', '/ru/blocked.md');
                 htmlPaths.push('/', '/plain', '/en/plain', '/ru/blocked');
             }
             if (mode === 'families') markdownPaths.push('/raw/page.md');
+            if (mode === 'families') markdownPaths.push('/agent/message/index.md');
             const expected = [...htmlPaths, ...markdownPaths].map(value => origin + value).sort();
             assert.deepEqual(urls, expected);
-            assert.doesNotMatch(mixed + llms, /hidden|invalid-indexable|prompt|agent\/message|assets|files|ordinary|404|includes|private/);
+            assert.doesNotMatch(mixed + llms, /hidden|invalid-indexable|prompt|assets|files|ordinary|404|includes|private/);
+            if (mode === 'families') assert.match(mixed, /<loc>http:\/\/127\.0\.0\.1:\d+\/agent\/message\/index\.md<\/loc>/);
             assert.ok(!urls.includes(origin + `/en/${route('about')}.md`));
             assert.ok(!urls.includes(origin + `/en/${route('about')}.html`));
             assert.match(llms, new RegExp(`${route('about')}\\.md`));
@@ -152,6 +166,14 @@ for (const mode of ['site', 'families']) {
                 assert.equal(await read('llms.txt'), llms);
             }
             await write('.env', dotenv('both'));
+            await write(`tmpl/web/de/${route('locale-choice')}.md`, content('Direct locale fallback must not win'));
+            await write(`tmpl/web/en/${route('locale-choice')}/index.md`, content('Selected identity lacks de'));
+            await write(`tmpl/web/en/${route('invalid-choice')}.md`, content('Valid direct fallback'));
+            await write(`tmpl/web/en/${route('invalid-choice')}/index.md`, 'invalid selected source');
+            if (mode === 'site') {
+                await write('tmpl/web/article', 'ordinary extensionless template file');
+                await write('tmpl/web/en/article/index.md', content('Localized index despite ordinary ancestor'));
+            }
             await generate();
             child = spawn(process.execPath, args('web:start'), {cwd: os.tmpdir(), env: {PATH: process.env.PATH}, stdio: ['ignore', 'pipe', 'pipe']});
             child.stdout.on('data', data => { output += data; });
@@ -206,6 +228,35 @@ for (const mode of ['site', 'families']) {
             const archive = await request(origin + '/en/archive', {accept: 'text/html'});
             assert.equal(archive.status, 200);
             assert.match(archive.body, /Standalone archive/);
+            const archiveSlash = await request(origin + '/en/archive/', {accept: 'text/html'});
+            assert.equal(archiveSlash.status, 200);
+            assert.match(archiveSlash.body, /Standalone archive/);
+            const library = await request(origin + '/en/library/', {accept: 'text/html'});
+            assert.equal(library.status, 200);
+            assert.match(library.body, /Standalone library/);
+            const oldNestedIndex = await request(origin + `/${mode === 'site' ? 'en/' : 'en/docs/'}nested/index`, {accept: 'text/html'});
+            assert.equal(oldNestedIndex.status, 200);
+            assert.match(oldNestedIndex.body, /rel="canonical" href=".*nested\/"/);
+            if (mode === 'families') {
+                const endpointAdjacent = await request(origin + '/en/agent/message/', {accept: 'text/html'});
+                assert.equal(endpointAdjacent.status, 200);
+                assert.match(endpointAdjacent.body, /rel="canonical" href=".*agent\/message\//);
+                assert.match((await request(origin + '/agent/message/index.md')).body, /# en-agent\/message\/index/);
+            }
+            const directSlash = await request(origin + `/${mode === 'site' ? 'en/' : 'en/docs/'}about/`, {accept: 'text/html'});
+            assert.equal(directSlash.status, 200);
+            assert.match(directSlash.body, /rel="canonical" href=".*about"/);
+            assert.equal((await request(origin + `/${mode === 'site' ? 'de/' : 'de/docs/'}locale-choice/`, {accept: 'text/html'})).status, 404);
+            assert.equal((await request(origin + `/${mode === 'site' ? 'en/' : 'en/docs/'}invalid-choice/`, {accept: 'text/html'})).status, 404);
+            if (mode === 'site') {
+                const ancestorFile = await request(origin + '/en/article/', {accept: 'text/html'});
+                assert.equal(ancestorFile.status, 200);
+                assert.match(ancestorFile.body, /Localized index despite ordinary ancestor/);
+            }
+            if (mode === 'families') {
+                const rejectedMissing = await request(origin + '/en/docs/missing', {accept: 'text/markdown;q=0,text/html;q=0'});
+                assert.equal(rejectedMissing.status, 406);
+            }
             // Non-indexable remains public; discovery preference does not alter routing.
             assert.equal((await request(origin + `/en/${route('hidden')}.md`)).status, 200);
             assert.equal((await request(origin + (mode === 'site' ? '/en/raw.html' : '/en/raw/page.html'))).status, 404);

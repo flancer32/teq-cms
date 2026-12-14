@@ -20,6 +20,20 @@ it('loads only a validated publication within its locale root', async () => {
             tmplConfig: {getAvailableLocales: () => ['en', 'de'], getRootPath: () => root},
             config: {getPublicationFamilies: () => [{prefix: 'notes', presentation: 'page.html'}]},
         });
+        assert.equal(await source.resolveIdentity({route: 'notes/missing'}), null);
+        await fs.mkdir(path.join(root, 'tmpl/web/en/notes/page'), {recursive: true});
+        await fs.writeFile(path.join(root, 'tmpl/web/en/notes/page/index.md'), 'invalid source');
+        await fs.writeFile(path.join(root, 'tmpl/web/en/notes/page.md'), '---\ntitle: Direct\ndescription: Direct\n---\nDirect');
+        assert.equal(await source.resolveIdentity({route: 'notes/page'}), 'notes/page');
+        assert.equal(await source.resolveIdentity({route: 'notes/page', trailingSlash: true}), 'notes/page/index');
+        assert.equal(await source.resolveIdentity({route: 'notes/page/index'}), 'notes/page/index');
+        assert.equal(await source.resolveIdentity({route: 'notes/page/index', trailingSlash: true}), 'notes/page/index');
+        await fs.mkdir(path.join(root, 'tmpl/web/en/notes/only/index'), {recursive: true});
+        await fs.writeFile(path.join(root, 'tmpl/web/en/notes/only/index/index.md'), 'invalid source');
+        assert.equal(await source.resolveIdentity({route: 'notes/only/index'}), 'notes/only/index/index');
+        await fs.writeFile(path.join(root, 'tmpl/web/en/notes/plain'), 'ordinary file');
+        assert.equal(await source.hasRoute({route: 'notes/plain/index'}), false);
+        assert.equal(await source.hasIdentityAlias({route: 'notes/page'}), true);
         const item = await source.read({locale: 'en', route: 'notes/a'});
         assert.equal(item.metadata.title, 'A');
         assert.equal(item.markdown, '# Body\n');
@@ -46,6 +60,24 @@ it('loads only a validated publication within its locale root', async () => {
     } finally {
         await fs.rm(root, {recursive: true, force: true});
     }
+});
+
+it('treats ENOTDIR as an absent neutral source while checking localized indexes', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'cms-source-enotdir-'));
+    try {
+        const file = path.join(root, 'tmpl/web/en/article/index.md');
+        await fs.mkdir(path.dirname(file), {recursive: true});
+        await fs.writeFile(path.join(root, 'tmpl/web/article'), 'ordinary extensionless template file');
+        await fs.writeFile(file, '---\ntitle: Index\ndescription: Test\n---\nLocalized index\n');
+        const routing = {isSite: () => true, isStatic: () => false, isEndpoint: () => false, isPublicRoute: () => true,
+            getFamilies: () => [{prefix: '', presentation: 'publication.html'}], getUrl: ({locale, route}) => `/${locale}/${route}`};
+        const source = new Source({fs, path, marked, parseDocument, routing,
+            policy: {getPresentationName: () => 'publication.html'},
+            tmplConfig: {getRootPath: () => root, getAvailableLocales: () => ['en'], getDefaultLocale: () => 'en'},
+            config: {getPublicationFamilies: () => []}});
+        assert.equal((await source.readNeutral({route: 'article/index'})).locale, 'en');
+        assert.equal((await source.readHtml({locale: 'en', route: 'article/index'})).locale, 'en');
+    } finally { await fs.rm(root, {recursive: true, force: true}); }
 });
 
 it('selects only English or the optional tmpl default for neutral resources', async () => {

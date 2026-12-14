@@ -22,6 +22,7 @@ declare global {
   type Fl32_Cms_Back_Di_Replace_Tmpl_Engine_Result = {resultCode: string; content: string|null};
   type Fl32_Cms_Back_Di_Replace_Tmpl_Engine__Class = typeof import("./src/Back/Di/Replace/Tmpl/Engine.mjs").default;
   type Fl32_Cms_Back_Discovery_Files = {robots: string; llms: string; sitemap: string};
+  type Fl32_Cms_Back_Discovery_HtmlPath = {route: string; trailingSlash: boolean; exact: boolean};
   type Fl32_Cms_Back_Discovery_Generator = import("./src/Back/Discovery/Generator.mjs").default;
   type Fl32_Cms_Back_Discovery_Generator__Class = typeof import("./src/Back/Discovery/Generator.mjs").default;
   type Fl32_Cms_Back_Discovery_HtmlResource = {url: string; locale: string; alternates: Record<string, string>; xDefault?: string};
@@ -47,6 +48,8 @@ declare global {
   type Fl32_Cms_Back_Publication_RenderData = {publication: Fl32_Cms_Back_Publication_Item; locale: string; allowedLocales: string[]; canonicalUrl: string; alternateUrls: Record<string, string>; markdownAlternateUrl?: string};
   type Fl32_Cms_Back_Publication_Enricher_Params = {req: Fl32_Cms_Back_Publication_Enricher_Request; publication: Fl32_Cms_Back_Publication_Item; data: Fl32_Cms_Back_Publication_RenderData};
   type Fl32_Cms_Back_Publication_Family = {prefix: string; presentation: string};
+  type Fl32_Cms_Back_Publication_Identity = {route: string; trailingSlash?: boolean};
+  type Fl32_Cms_Back_Publication_IdentityClaim = Fl32_Cms_Back_Publication_Identity & {exact?: boolean};
   type Fl32_Cms_Back_Publication_Handler = import("./src/Back/Publication/Handler.mjs").default;
   type Fl32_Cms_Back_Publication_Handler__Class = typeof import("./src/Back/Publication/Handler.mjs").default;
   type Fl32_Cms_Back_Publication_Metadata = {title: string; description: string; date?: string; indexable?: boolean; sitemap?: boolean; llms?: boolean; [key: string]: unknown};

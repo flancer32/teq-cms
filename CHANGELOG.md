@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.12.1] - 2026-12-14
+
+### Changed
+
+- Resolve safe directory URL aliases through a shared Markdown identity selection rule, with stable trailing-slash canonical URLs for nested `index.md` resources (issue #40).
+- Preserve ordinary template resolution when no Markdown identity owns the request, and accept explicitly declared standalone HTML directory URLs in discovery.
+
+### Fixed
+
+- Keep direct and directory-index identities distinct when both exist; select identity before locale/source validation and prevent discovery from claiming either Markdown alias, including invalid sources.
+- Preserve explicit nested `index` aliases, root index aliases, legacy family reservations, and safe-path checks while resolving directory URLs.
+
 ## [0.12.0] - 2026-12-14
 
 ### Added

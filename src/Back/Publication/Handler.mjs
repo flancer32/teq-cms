@@ -70,7 +70,7 @@ export default class Fl32_Cms_Back_Publication_Handler {
             }
             // Recognize reserved family paths before rejecting noncanonical spellings.
             /** @param {string} value @returns {boolean} */
-            const ownsRoute = value => families.some(item => value.startsWith(`${item.prefix}/`));
+            const ownsRoute = value => families.some(item => value === item.prefix || value.startsWith(`${item.prefix}/`));
             /** @param {string} value @returns {boolean} */
             const ownsPath = value => {
                 const unscoped = value.slice(1);
@@ -78,14 +78,16 @@ export default class Fl32_Cms_Back_Publication_Handler {
                 return ownsRoute(unscoped) || ownsRoute(scoped);
             };
             if (routing.isEndpoint(decodedPath)) {
-                if (rawPath !== decodedPath || !config.getAgentMessageEnabled()) await fail();
+                if (rawPath !== decodedPath || decodedPath !== '/agent/message' || !config.getAgentMessageEnabled()) await fail();
                 return;
             }
             if (routing.isStatic(decodedPath)) return;
             const home = routing.isSite() && (decodedPath === '/' || locales.some(value => decodedPath === `/${value}/` || decodedPath === `/${value}`));
-            const normalized = home ? decodedPath : path.posix.normalize(decodedPath).replace(/\/+$/, '');
+            const trailingSlash = decodedPath.length > 1 && decodedPath.endsWith('/');
+            const normalized = path.posix.normalize(decodedPath).replace(/\/+$/, '') || '/';
+            const normalizedSpelling = trailingSlash ? `${normalized}/` : normalized;
             if (!routing.isSite() && !ownsPath(decodedPath) && !ownsPath(normalized)) return;
-            if (rawPath !== decodedPath || decodedPath !== normalized) {
+            if (rawPath !== decodedPath || decodedPath !== normalizedSpelling) {
                 await fail();
                 return;
             }
@@ -93,31 +95,63 @@ export default class Fl32_Cms_Back_Publication_Handler {
             const neutral = routing.isSite() ? !locales.includes(unscoped.split('/')[0]) : ownsRoute(unscoped);
             const split = unscoped.indexOf('/');
             const requestedLocale = neutral ? undefined : split < 0 ? unscoped : unscoped.slice(0, split);
-            const resource = neutral ? unscoped : split < 0 ? '' : unscoped.slice(split + 1);
+            let resource = neutral ? unscoped : split < 0 ? '' : unscoped.slice(split + 1);
+            if (trailingSlash) resource = resource.replace(/\/$/, '');
+            if (trailingSlash && /\.[A-Za-z0-9]+$/.test(resource)) {
+                await fail();
+                return;
+            }
             // Strip one supported representation suffix; Source still validates the logical route.
             const suffix = /\.(md|html)$/.exec(resource);
-            const route = (suffix ? resource.slice(0, -suffix[0].length) : resource) || (home ? 'index' : '');
+            let route = (suffix ? resource.slice(0, -suffix[0].length) : resource) || (home ? 'index' : '');
             // See ctx/docs/architecture/publication.md: source priority and format are separate.
             const selected = representation.select({suffix: suffix?.[1], headers: req.headers ?? {}});
             const html = selected === 'html';
             if (!suffix) representationHeaders = {vary: 'Accept, User-Agent'};
-            // HTML language: URL, Accept-Language, then tmpl default; Markdown stays neutral.
-            // See ctx/docs/architecture/publication.md#html-language-selection.
-            const locale = neutral && html ? helpWeb.extractLocale({req}) : requestedLocale;
             if (neutral) {
                 representationHeaders = suffix?.[1] === 'html'
                     ? {vary: 'Accept-Language'}
                     : !suffix ? {vary: 'Accept, User-Agent, Accept-Language'} : {};
             }
-            const family = source.getFamily(route);
+            let family = source.getFamily(route);
+            const legacyFamilyRoot = !routing.isSite() && routing.getFamilies().some(item => route === item.prefix);
+            const eligibleDirectoryCandidate = trailingSlash && Boolean(source.getFamily(`${route}/index`));
             // Non-publication file types continue to ordinary delivery.
             if (!family && routing.isSite() && !suffix && /\.[A-Za-z0-9]+$/.test(resource)) return;
-            if (!family) {
+            if (!family && !legacyFamilyRoot && !eligibleDirectoryCandidate) {
                 await fail();
                 return;
             }
             try {
-                if (routing.isSite() && !(await source.hasRoute({route}))) return;
+                if (!suffix) {
+                    const identity = await source.resolveIdentity({route, trailingSlash: trailingSlash && !home});
+                    if (!identity) {
+                        if ((routing.isSite() && family) || legacyFamilyRoot) return;
+                        if (selected === null) {
+                            res.writeHead(406, {...representationHeaders, 'content-type': 'text/plain; charset=utf-8'});
+                            res.end('Not Acceptable');
+                            context.completed = true;
+                            return;
+                        }
+                        await fail();
+                        return;
+                    }
+                    route = identity;
+                } else if (routing.isSite() && !(await source.hasRoute({route}))) {
+                    // A missing explicitly suffixed publication leaves `.html` templates
+                    // to the normal resolver; `.md` remains an explicit missing resource.
+                    if (suffix?.[1] === 'html') return;
+                    return;
+                }
+                family = source.getFamily(route);
+                if (!family) {
+                    await fail();
+                    return;
+                }
+                // Select locale only after the logical identity is fixed across all eligible sources.
+                // HTML language: URL, Accept-Language, then tmpl default; Markdown stays neutral.
+                // See ctx/docs/architecture/publication.md#html-language-selection.
+                const locale = neutral && html ? helpWeb.extractLocale({req}) : requestedLocale;
                 if (selected === null) {
                     res.writeHead(406, {...representationHeaders, 'content-type': 'text/plain; charset=utf-8'});
                     res.end('Not Acceptable');

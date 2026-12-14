@@ -30,9 +30,15 @@ export default class Routing {
         /** @param {string} urlPath @returns {boolean} */
         this.isEndpoint = urlPath => urlPath === '/agent/message';
         /** @param {string} route @returns {boolean} */
-        this.isPublicRoute = route => /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(route) &&
-            !this.isStatic(`/${route}`) && !this.isEndpoint(`/${route}`) &&
+        this.isPublicRoute = route => {
+            if (!/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(route)) return false;
+            const directoryIndex = route === 'index' || route.endsWith('/index');
+            const resource = directoryIndex ? route.slice(0, -('/index'.length)) : route;
+            const canonicalPath = directoryIndex ? `/${resource}${resource ? '/' : ''}` : `/${resource}`;
+            return !this.isStatic(`/${route}`) && !this.isStatic(canonicalPath) &&
+            !this.isEndpoint(`/${route}`) && !this.isEndpoint(canonicalPath) &&
             (mode !== 'site' || !tmplConfig.getAvailableLocales().includes(route.split('/')[0]));
+        };
         /** @returns {Array<Fl32_Cms_Back_Publication_Family>} */
         this.getFamilies = () => mode === 'site' ? [{prefix: '', presentation: 'publication.html'}] : families;
         /**
@@ -50,8 +56,10 @@ export default class Routing {
          * @returns {string}
          */
         this.getUrl = ({route, locale}) => {
-            const resource = mode === 'site' && route === 'index' ? '' : route;
-            return locale ? `/${locale}/${resource}` : `/${resource}`;
+            const directoryIndex = route === 'index' || route.endsWith('/index');
+            const resource = directoryIndex ? route.slice(0, -('/index'.length)) : route;
+            const prefix = locale ? `/${locale}` : '';
+            return directoryIndex ? `${prefix}/${resource}${resource ? '/' : ''}` : `${prefix}/${resource}`;
         };
     }
 }

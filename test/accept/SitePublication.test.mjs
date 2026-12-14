@@ -163,6 +163,84 @@ it('publishes top-level and nested Markdown with the same corpus and canonical l
     } finally { await fs.rm(app.root, {recursive: true, force: true}); }
 });
 
+it('resolves directory URLs to one Markdown identity before locale and source validation', async () => {
+    const app = await fixture();
+    try {
+        await app.write('tmpl/web/en/direct.md', text('Direct'));
+        await app.write('tmpl/web/en/only-index/index.md', text('Index only'));
+        await app.write('tmpl/web/en/both.md', text('Direct wins without slash'));
+        await app.write('tmpl/web/en/both/index.md', text('Index wins with slash'));
+        await app.write('tmpl/web/de/missing-locale.md', text('Direct fallback must not win'));
+        await app.write('tmpl/web/en/missing-locale/index.md', text('Chosen identity is absent in de'));
+        await app.write('tmpl/web/en/invalid-choice.md', text('Valid direct fallback'));
+        await app.write('tmpl/web/en/invalid-choice/index.md', 'BROKEN SOURCE');
+        await app.write('tmpl/web/en/agent/message/index.md', text('Nested endpoint-adjacent resource'));
+
+        for (const url of ['/en/direct', '/en/direct/']) {
+            assert.equal((await app.send(url)).status, 200);
+            assert.equal(app.rendered.at(-1).data.canonicalUrl, 'https://example.test/en/direct');
+        }
+        for (const url of ['/en/only-index', '/en/only-index/']) {
+            assert.equal((await app.send(url)).status, 200);
+            assert.equal(app.rendered.at(-1).data.canonicalUrl, 'https://example.test/en/only-index/');
+        }
+        assert.equal((await app.send('/en/only-index/index')).status, 200);
+        assert.equal((await app.send('/en/only-index/index.md')).body, text('Index only'));
+        assert.equal((await app.send('/en/both')).body.includes('Direct wins without slash'), true);
+        assert.equal(app.rendered.at(-1).data.canonicalUrl, 'https://example.test/en/both');
+        assert.equal((await app.send('/en/both/')).body.includes('Index wins with slash'), true);
+        assert.equal(app.rendered.at(-1).data.canonicalUrl, 'https://example.test/en/both/');
+        assert.equal((await app.send('/de/missing-locale/')).status, 404);
+        assert.equal((await app.send('/en/invalid-choice/')).status, 404);
+        assert.equal((await app.send('/en/agent/message/')).status, 200);
+        assert.equal(app.rendered.at(-1).data.canonicalUrl, 'https://example.test/en/agent/message/');
+        assert.equal((await app.send('/agent/message/index.md')).body, text('Nested endpoint-adjacent resource'));
+
+        await app.write('tmpl/web/en/ordinary/index.html', '<article>Ordinary directory</article>');
+        await app.write('tmpl/web/en/ordinary-page.html', '<article>Ordinary page</article>');
+        assert.match((await app.send('/en/ordinary/')).body, /Ordinary directory/);
+        assert.match((await app.send('/en/ordinary-page/')).body, /Ordinary page/);
+        for (const url of ['/en//direct/', '/en/direct//', '/en/direct.md/']) {
+            assert.equal((await app.send(url)).status, 404);
+        }
+
+        const files = await app.generator.build();
+        assert.equal((files.sitemap.match(/<loc>https:\/\/example\.test\/en\/both<\/loc>/g) ?? []).length, 1);
+        assert.equal((files.sitemap.match(/<loc>https:\/\/example\.test\/en\/both\/<\/loc>/g) ?? []).length, 1);
+        assert.match(files.sitemap, /<loc>https:\/\/example\.test\/en\/only-index\/<\/loc>/);
+        assert.match(files.sitemap, /<loc>https:\/\/example\.test\/en\/agent\/message\/<\/loc>/);
+    } finally { await fs.rm(app.root, {recursive: true, force: true}); }
+});
+
+it('rejects standalone HTML discovery collisions with direct or index Markdown aliases', async () => {
+    for (const [declared, file] of [
+        ['/en/direct/', 'tmpl/web/en/direct.md'],
+        ['/en/indexed', 'tmpl/web/en/indexed/index.md'],
+    ]) {
+        const discoveryPolicy = new DiscoveryPolicy({});
+        discoveryPolicy.getHtmlResources = async () => [{url: declared, locale: 'en', alternates: {en: declared}}];
+        const app = await fixture({discoveryPolicy});
+        try {
+            await app.write(file, 'invalid Markdown still owns its URL');
+            await assert.rejects(app.generator.build(), /Duplicate canonical HTML/);
+        } finally { await fs.rm(app.root, {recursive: true, force: true}); }
+    }
+});
+
+it('keeps root index aliases separate from the /index/ directory identity', async () => {
+    const app = await fixture();
+    try {
+        await app.write('tmpl/web/en/index/index.md', text('Nested root index'));
+        await app.write('tmpl/web/en/index.html', '<article>Root template</article>');
+        assert.match((await app.send('/en/')).body, /Root template/);
+        assert.match((await app.send('/en/index')).body, /Root template/);
+        assert.equal((await app.send('/en/index/')).status, 200);
+        assert.equal(app.rendered.at(-1).data.canonicalUrl, 'https://example.test/en/index/');
+        assert.equal((await app.send('/en/index/index.md')).body, text('Nested root index'));
+        assert.match((await app.generator.build()).sitemap, /<loc>https:\/\/example\.test\/en\/index\/<\/loc>/);
+    } finally { await fs.rm(app.root, {recursive: true, force: true}); }
+});
+
 it('publishes undated site pages and home through Markdown, catalog, and discovery', async () => {
     const app = await fixture();
     const home = '---\ntitle: Home\ndescription: Welcome\n---\n# Home\n';
